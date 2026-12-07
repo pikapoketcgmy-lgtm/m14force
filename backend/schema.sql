@@ -188,3 +188,23 @@ create policy profile_photos_admin_insert on storage.objects for insert to authe
   with check (bucket_id = 'profile-photos' and (select public.is_admin()));
 create policy profile_photos_read on storage.objects for select to authenticated
   using (bucket_id = 'profile-photos' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));
+
+-- Migration 7 (shift_outstation_remark): a guard who clocks in as outstation must say where; the company can edit the remark.
+alter table public.shifts add column remark text;
+drop function public.clock_in(uuid, boolean, boolean, text);
+create function public.clock_in(p_job uuid, p_trip boolean default false, p_rest boolean default false, p_photo text default null, p_remark text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v uuid; uid uuid := auth.uid(); rem text := nullif(left(btrim(coalesce(p_remark,'')), 200), '');
+begin
+  if not exists(select 1 from public.profiles where id = uid and role = 'guard' and active) then raise exception 'not a guard'; end if;
+  if not exists(select 1 from public.job_guards where job_id = p_job and guard_id = uid) then raise exception 'job not assigned'; end if;
+  if exists(select 1 from public.shifts where guard_id = uid and clock_out is null) then raise exception 'already on duty'; end if;
+  if coalesce(p_trip,false) and rem is null then raise exception 'remark required'; end if;
+  if p_photo is null or p_photo not like uid::text || '/%'
+     or not exists(select 1 from storage.objects o where o.bucket_id = 'shift-photos' and o.name = p_photo and o.created_at > now() - interval '15 minutes')
+     or exists(select 1 from public.shifts where photo_in = p_photo or photo_out = p_photo) then raise exception 'photo required'; end if;
+  insert into public.shifts(guard_id, job_id, clock_in, trip, rest, entered_by, photo_in, remark) values (uid, p_job, now(), coalesce(p_trip,false), coalesce(p_rest,false), 'guard', p_photo, rem) returning id into v;
+  return v;
+end $$;
+revoke execute on function public.clock_in(uuid, boolean, boolean, text, text) from public, anon;
+grant execute on function public.clock_in(uuid, boolean, boolean, text, text) to authenticated;
