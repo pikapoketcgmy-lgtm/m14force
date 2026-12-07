@@ -237,3 +237,7 @@ begin
 end $$;
 revoke execute on function public.clock_in(uuid, boolean, boolean, text, double precision, double precision, double precision), public.clock_out(double precision, double precision, double precision) from public, anon;
 grant execute on function public.clock_in(uuid, boolean, boolean, text, double precision, double precision, double precision), public.clock_out(double precision, double precision, double precision) to authenticated;
+
+-- Migration 9 (gps_impossible_travel_flag): see the Supabase migration of this name. Adds shifts.in_flag / out_flag ("km|minutes"),
+-- function gps_jump(...), and makes clock_in / clock_out set the flag when the position is over 2 km away and implies more than 150 km/h
+-- since the guard's previous recorded position. The flag warns the company; it does not block the clock-in.
