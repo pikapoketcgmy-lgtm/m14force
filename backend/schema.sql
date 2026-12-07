@@ -116,3 +116,27 @@ language sql stable security definer set search_path = '' as $$
   where j.client_id = (select auth.uid()) order by j.created_at $$;
 revoke execute on function public.my_client_jobs() from public, anon;
 grant execute on function public.my_client_jobs() to authenticated;
+
+-- Migration 3 (attendance_billing_and_inactive_guards): removed guards with shifts are kept as inactive; clients get job and guard ids.
+alter table public.profiles add column active boolean not null default true;
+create or replace function public.clock_in(p_job uuid, p_trip boolean default false, p_rest boolean default false) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v uuid; uid uuid := auth.uid();
+begin
+  if not exists(select 1 from public.profiles where id = uid and role = 'guard' and active) then raise exception 'not a guard'; end if;
+  if not exists(select 1 from public.job_guards where job_id = p_job and guard_id = uid) then raise exception 'job not assigned'; end if;
+  if exists(select 1 from public.shifts where guard_id = uid and clock_out is null) then raise exception 'already on duty'; end if;
+  insert into public.shifts(guard_id, job_id, clock_in, trip, rest, entered_by) values (uid, p_job, now(), coalesce(p_trip,false), coalesce(p_rest,false), 'guard') returning id into v;
+  return v;
+end $$;
+drop function public.my_client_shifts(timestamptz, timestamptz);
+create function public.my_client_shifts(p_from timestamptz, p_to timestamptz)
+returns table(id uuid, job text, guard text, clock_in timestamptz, clock_out timestamptz, bill_rate numeric, job_id uuid, guard_id uuid)
+language sql stable security definer set search_path = '' as $$
+  select s.id, j.name, p.name, s.clock_in, s.clock_out, case when r.bill_mode = 'hourly' then coalesce(r.bill_rate,0) else 0 end, j.id, s.guard_id
+  from public.shifts s join public.jobs j on j.id = s.job_id join public.profiles p on p.id = s.guard_id
+  left join public.job_rates r on r.job_id = j.id
+  where j.client_id = (select auth.uid()) and (s.clock_out is null or (s.clock_in >= p_from and s.clock_in < p_to))
+  order by s.clock_in desc limit 1000 $$;
+revoke execute on function public.my_client_shifts(timestamptz, timestamptz) from public, anon;
+grant execute on function public.my_client_shifts(timestamptz, timestamptz) to authenticated;

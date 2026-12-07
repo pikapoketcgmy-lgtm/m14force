@@ -80,7 +80,19 @@ Deno.serve(async (req: Request) => {
     }
     if (action === "delete") {
       if (body.id === u.user.id) return json({ error: "self" }, 400);
-      const { error } = await admin.auth.admin.deleteUser(String(body.id));
+      // A guard who has shifts is kept as inactive (sign-in blocked) so past months still bill and pay correctly.
+      const id = String(body.id);
+      const { data: tp } = await admin.from("profiles").select("role").eq("id", id).maybeSingle();
+      const { count } = await admin.from("shifts").select("id", { count: "exact", head: true }).eq("guard_id", id);
+      if (tp?.role === "guard" && (count ?? 0) > 0) {
+        const { error: eb } = await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
+        if (eb) return json({ error: "delete", detail: eb.message }, 400);
+        await admin.from("shifts").update({ clock_out: new Date().toISOString() }).eq("guard_id", id).is("clock_out", null);
+        await admin.from("job_guards").delete().eq("guard_id", id);
+        const { error: ep } = await admin.from("profiles").update({ active: false }).eq("id", id);
+        return ep ? json({ error: "delete", detail: ep.message }, 400) : json({ ok: true, kept: true });
+      }
+      const { error } = await admin.auth.admin.deleteUser(id);
       return error ? json({ error: "delete", detail: error.message }, 400) : json({ ok: true });
     }
     return json({ error: "action" }, 400);
