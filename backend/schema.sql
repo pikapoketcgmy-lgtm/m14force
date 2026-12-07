@@ -144,3 +144,38 @@ grant execute on function public.my_client_shifts(timestamptz, timestamptz) to a
 -- Migration 4 (lump_sum_billing): third billing type, a lump sum for the job (amount stored in monthly_fee).
 alter table public.job_rates drop constraint job_rates_bill_mode_check;
 alter table public.job_rates add constraint job_rates_bill_mode_check check (bill_mode in ('monthly','hourly','lump'));
+
+-- Migration 5 (shift_photos): a guard must take a photo to clock in and to clock out. Photos live in a private bucket.
+alter table public.shifts add column photo_in text, add column photo_out text;
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('shift-photos', 'shift-photos', false, 2097152, array['image/jpeg']);
+create policy shift_photos_guard_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'shift-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy shift_photos_read on storage.objects for select to authenticated
+  using (bucket_id = 'shift-photos' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));
+drop function public.clock_in(uuid, boolean, boolean);
+drop function public.clock_out();
+create function public.clock_in(p_job uuid, p_trip boolean default false, p_rest boolean default false, p_photo text default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v uuid; uid uuid := auth.uid();
+begin
+  if not exists(select 1 from public.profiles where id = uid and role = 'guard' and active) then raise exception 'not a guard'; end if;
+  if not exists(select 1 from public.job_guards where job_id = p_job and guard_id = uid) then raise exception 'job not assigned'; end if;
+  if exists(select 1 from public.shifts where guard_id = uid and clock_out is null) then raise exception 'already on duty'; end if;
+  if p_photo is null or p_photo not like uid::text || '/%'
+     or not exists(select 1 from storage.objects o where o.bucket_id = 'shift-photos' and o.name = p_photo and o.created_at > now() - interval '15 minutes')
+     or exists(select 1 from public.shifts where photo_in = p_photo or photo_out = p_photo) then raise exception 'photo required'; end if;
+  insert into public.shifts(guard_id, job_id, clock_in, trip, rest, entered_by, photo_in) values (uid, p_job, now(), coalesce(p_trip,false), coalesce(p_rest,false), 'guard', p_photo) returning id into v;
+  return v;
+end $$;
+create function public.clock_out(p_photo text default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid();
+begin
+  if p_photo is null or p_photo not like uid::text || '/%'
+     or not exists(select 1 from storage.objects o where o.bucket_id = 'shift-photos' and o.name = p_photo and o.created_at > now() - interval '15 minutes')
+     or exists(select 1 from public.shifts where photo_in = p_photo or photo_out = p_photo) then raise exception 'photo required'; end if;
+  update public.shifts set clock_out = now(), photo_out = p_photo where guard_id = uid and clock_out is null;
+end $$;
+revoke execute on function public.clock_in(uuid, boolean, boolean, text), public.clock_out(text) from public, anon;
+grant execute on function public.clock_in(uuid, boolean, boolean, text), public.clock_out(text) to authenticated;
