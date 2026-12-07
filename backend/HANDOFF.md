@@ -32,3 +32,9 @@ everything and calculates pay. Sign-in is phone number + password. UI is Chinese
 5. Hosting: the owner still needs to create an empty public GitHub repository `m14force` under `pikapoketcgmy-lgtm`; then publish `web/` with GitHub Pages.
    Do not use the existing `caocao.car.team` repository; it belongs to a different project.
 6. Never ask the owner for the database password or a secret/service-role key.
+
+## Update (7 Dec 2026)
+- Supabase project: ref `ufxpywbhtrxscfagvzdy`, URL `https://ufxpywbhtrxscfagvzdy.supabase.co` (new Pro organization). Nothing has been applied to it yet.
+- The site is published with GitHub Pages from the `gh-pages` branch: https://pikapoketcgmy-lgtm.github.io/m14force/
+  Push changes to both `main` and `gh-pages`. Until the URL and publishable key are filled into `index.html`, the page shows a not-configured notice.
+- When `index.html` changes, bump `CACHE` in `sw.js` so installed phones pick up the new version.
