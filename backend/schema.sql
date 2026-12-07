@@ -208,3 +208,32 @@ begin
 end $$;
 revoke execute on function public.clock_in(uuid, boolean, boolean, text, text) from public, anon;
 grant execute on function public.clock_in(uuid, boolean, boolean, text, text) to authenticated;
+
+-- Migration 8 (gps_clocking_replaces_photo): clocking records the phone's GPS position instead of a photo. Old photos stay viewable.
+alter table public.shifts
+  add column in_lat double precision, add column in_lng double precision, add column in_acc double precision,
+  add column out_lat double precision, add column out_lng double precision, add column out_acc double precision;
+drop function public.clock_in(uuid, boolean, boolean, text, text);
+drop function public.clock_out(text);
+create function public.clock_in(p_job uuid, p_trip boolean default false, p_rest boolean default false, p_remark text default null,
+  p_lat double precision default null, p_lng double precision default null, p_acc double precision default null) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v uuid; uid uuid := auth.uid(); rem text := nullif(left(btrim(coalesce(p_remark,'')), 200), '');
+begin
+  if not exists(select 1 from public.profiles where id = uid and role = 'guard' and active) then raise exception 'not a guard'; end if;
+  if not exists(select 1 from public.job_guards where job_id = p_job and guard_id = uid) then raise exception 'job not assigned'; end if;
+  if exists(select 1 from public.shifts where guard_id = uid and clock_out is null) then raise exception 'already on duty'; end if;
+  if coalesce(p_trip,false) and rem is null then raise exception 'remark required'; end if;
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then raise exception 'location required'; end if;
+  insert into public.shifts(guard_id, job_id, clock_in, trip, rest, entered_by, remark, in_lat, in_lng, in_acc)
+    values (uid, p_job, now(), coalesce(p_trip,false), coalesce(p_rest,false), 'guard', rem, p_lat, p_lng, p_acc) returning id into v;
+  return v;
+end $$;
+create function public.clock_out(p_lat double precision default null, p_lng double precision default null, p_acc double precision default null) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_lat is null or p_lng is null or p_lat not between -90 and 90 or p_lng not between -180 and 180 then raise exception 'location required'; end if;
+  update public.shifts set clock_out = now(), out_lat = p_lat, out_lng = p_lng, out_acc = p_acc where guard_id = (select auth.uid()) and clock_out is null;
+end $$;
+revoke execute on function public.clock_in(uuid, boolean, boolean, text, double precision, double precision, double precision), public.clock_out(double precision, double precision, double precision) from public, anon;
+grant execute on function public.clock_in(uuid, boolean, boolean, text, double precision, double precision, double precision), public.clock_out(double precision, double precision, double precision) to authenticated;
