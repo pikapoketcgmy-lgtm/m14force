@@ -18,7 +18,7 @@ import android.webkit.WebViewClient;
 
 /** Thin shell around the M14 Force web app: location permission, picture upload, and a mock-location check. */
 public class MainActivity extends Activity {
-  static final String HOME = "https://pikapoketcgmy-lgtm.github.io/m14force/";
+  static final String HOME = "https://m14force.com/";
   static final int REQ_LOCATION = 1, REQ_FILE = 2;
   WebView web;
   GeolocationPermissions.Callback geoCallback;
@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     });
     web.setWebChromeClient(new WebChromeClient() {
       @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
-        if (!origin.startsWith("https://pikapoketcgmy-lgtm.github.io")) { cb.invoke(origin, false, false); return; }
+        if (!origin.startsWith("https://m14force.com")) { cb.invoke(origin, false, false); return; }
         if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) { cb.invoke(origin, true, false); return; }
         geoCallback = cb; geoOrigin = origin;
         requestPermissions(new String[] { Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, REQ_LOCATION);

@@ -1,6 +1,6 @@
 # M14 Force Android app
 
-A thin Android shell around the web app at https://pikapoketcgmy-lgtm.github.io/m14force/.
+A thin Android shell around the web app at https://m14force.com/.
 It adds: location permission for the built-in browser view, picture upload, and `M14Native.isMock()`,
 which the web app calls to refuse a clock-in when the phone's position comes from a fake-GPS app.
 
