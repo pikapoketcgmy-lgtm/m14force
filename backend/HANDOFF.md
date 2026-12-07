@@ -38,3 +38,5 @@ everything and calculates pay. Sign-in is phone number + password. UI is Chinese
 - The site is published with GitHub Pages from the `gh-pages` branch: https://pikapoketcgmy-lgtm.github.io/m14force/
   Push changes to both `main` and `gh-pages`. Until the URL and publishable key are filled into `index.html`, the page shows a not-configured notice.
 - When `index.html` changes, bump `CACHE` in `sw.js` so installed phones pick up the new version.
+- Billing changed (owner's instruction): jobs are billed a fixed monthly fee per assigned guard by default, hourly as an option per job
+  (`job_rates.bill_mode`, `monthly_fee`; function `my_client_jobs`; migration `job_monthly_fee_billing`). The fee uses the job's current guard list and is not pro-rated.

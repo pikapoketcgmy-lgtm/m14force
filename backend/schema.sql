@@ -94,3 +94,25 @@ language sql stable security definer set search_path = '' as $$
   order by s.clock_in desc limit 1000 $$;
 revoke execute on function public.is_admin(), public.clock_in(uuid, boolean, boolean), public.clock_out(), public.my_client_shifts(timestamptz, timestamptz) from public, anon;
 grant execute on function public.is_admin(), public.clock_in(uuid, boolean, boolean), public.clock_out(), public.my_client_shifts(timestamptz, timestamptz) to authenticated;
+
+-- Migration 2 (job_monthly_fee_billing): jobs are billed a fixed monthly fee per assigned guard (default) or by the hour.
+alter table public.job_rates
+  add column bill_mode text not null default 'monthly' check (bill_mode in ('monthly','hourly')),
+  add column monthly_fee numeric not null default 0;
+create or replace function public.my_client_shifts(p_from timestamptz, p_to timestamptz)
+returns table(id uuid, job text, guard text, clock_in timestamptz, clock_out timestamptz, bill_rate numeric)
+language sql stable security definer set search_path = '' as $$
+  select s.id, j.name, p.name, s.clock_in, s.clock_out, case when r.bill_mode = 'hourly' then coalesce(r.bill_rate,0) else 0 end
+  from public.shifts s join public.jobs j on j.id = s.job_id join public.profiles p on p.id = s.guard_id
+  left join public.job_rates r on r.job_id = j.id
+  where j.client_id = (select auth.uid()) and (s.clock_out is null or (s.clock_in >= p_from and s.clock_in < p_to))
+  order by s.clock_in desc limit 1000 $$;
+create function public.my_client_jobs()
+returns table(id uuid, job text, bill_mode text, bill_rate numeric, monthly_fee numeric, guards integer, created_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select j.id, j.name, coalesce(r.bill_mode,'monthly'), coalesce(r.bill_rate,0), coalesce(r.monthly_fee,0),
+    (select count(*)::int from public.job_guards g where g.job_id = j.id), j.created_at
+  from public.jobs j left join public.job_rates r on r.job_id = j.id
+  where j.client_id = (select auth.uid()) order by j.created_at $$;
+revoke execute on function public.my_client_jobs() from public, anon;
+grant execute on function public.my_client_jobs() to authenticated;
