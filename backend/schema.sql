@@ -244,3 +244,6 @@ grant execute on function public.clock_in(uuid, boolean, boolean, text, double p
 
 -- Migration 10 (clock_out_outstation): see the Supabase migration of this name. clock_out gains p_trip and p_remark so a guard can
 -- mark the shift as outstation, with the location, when clocking out.
+
+-- Migration 11 (guard_scheduled_start_time): the company can set each guard's scheduled start time; the app shows lateness against it.
+alter table public.guard_pay add column start_time time;
