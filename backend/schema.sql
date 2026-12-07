@@ -252,3 +252,6 @@ alter table public.guard_pay add column start_time time;
 -- The rest flag now means normal hourly rate; the holiday flag means double hourly rate.
 
 -- Migration 13 (shift_standby): see the Supabase migration of this name. Adds shifts.standby and p_standby on clock_in and clock_out.
+
+-- Migration 14 (client_bill_includes_guard_extras): see the Supabase migration of this name. Adds my_client_extras(p_from, p_to),
+-- which returns, per job of the calling client, the guards' overtime, rest-day and public holiday pay earned on that job.
