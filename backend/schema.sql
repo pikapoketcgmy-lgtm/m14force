@@ -179,3 +179,12 @@ begin
 end $$;
 revoke execute on function public.clock_in(uuid, boolean, boolean, text), public.clock_out(text) from public, anon;
 grant execute on function public.clock_in(uuid, boolean, boolean, text), public.clock_out(text) to authenticated;
+
+-- Migration 6 (profile_photos): a profile picture per person, set by the company; the person can see only their own.
+alter table public.profiles add column photo text;
+insert into storage.buckets(id, name, public, file_size_limit, allowed_mime_types)
+values ('profile-photos', 'profile-photos', false, 2097152, array['image/jpeg']);
+create policy profile_photos_admin_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'profile-photos' and (select public.is_admin()));
+create policy profile_photos_read on storage.objects for select to authenticated
+  using (bucket_id = 'profile-photos' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())));
