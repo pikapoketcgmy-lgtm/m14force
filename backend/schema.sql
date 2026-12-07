@@ -140,3 +140,7 @@ language sql stable security definer set search_path = '' as $$
   order by s.clock_in desc limit 1000 $$;
 revoke execute on function public.my_client_shifts(timestamptz, timestamptz) from public, anon;
 grant execute on function public.my_client_shifts(timestamptz, timestamptz) to authenticated;
+
+-- Migration 4 (lump_sum_billing): third billing type, a lump sum for the job (amount stored in monthly_fee).
+alter table public.job_rates drop constraint job_rates_bill_mode_check;
+alter table public.job_rates add constraint job_rates_bill_mode_check check (bill_mode in ('monthly','hourly','lump'));
