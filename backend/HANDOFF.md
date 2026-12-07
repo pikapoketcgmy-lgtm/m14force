@@ -1,0 +1,34 @@
+# M14 Force guard time clock: handoff notes
+
+Company: M14 Force Sdn Bhd (Malaysia). The owner wants an installable web app (PWA)
+where guards clock in/out, clients see only their own jobs, and the company sees
+everything and calculates pay. Sign-in is phone number + password. UI is Chinese + English.
+
+## What is in this folder
+- `web/` : the finished front end (index.html, manifest, service worker, icons). NOT yet tested against a real backend.
+  `index.html` contains two placeholders to fill in: `__SUPABASE_URL__` and `__SUPABASE_KEY__` (the publishable/anon key, never a secret key).
+- `backend/schema.sql` : tables, row-level security, and the functions `clock_in`, `clock_out`, `my_client_shifts`. Apply as one migration.
+- `backend/accounts.ts` : Supabase Edge Function named `accounts` (deploy with verify_jwt = false; it does its own auth).
+  Actions: status, bootstrap (first admin, only while no admin exists), create, password, delete.
+- `claude-artifact-version.html` : the current working version published as a Claude artifact (uses the artifact db, not Supabase). Reference for behaviour.
+
+## Pay rules agreed with the owner
+- Guards are full-time: fixed monthly salary per guard.
+- Overtime: RM20/hour by default, on a day's total hours above the standard daily hours (default 8, editable per guard).
+- Outstation (出坡): RM200 per day, no overtime that day.
+- Rest-day work: every hour that day is paid at double the overtime rate.
+- If a day is both outstation and rest day, it is treated as outstation.
+- Clients are billed hours x the job's hourly rate.
+- Open points the owner has not confirmed: whether the standard day is 8 or 12 hours; whether outstation is per day or per trip;
+  whether rest-day double pay starts from the first hour.
+
+## What still has to be done
+1. Supabase: the owner created a new Pro organization and a project named `m14force` (Singapore). Find it with the Supabase tools.
+   Apply `backend/schema.sql`, deploy `backend/accounts.ts` as function `accounts`, run the security advisor.
+2. Put the project URL and publishable key into `web/index.html`.
+3. Unverified assumption: sign-in maps a phone number to the email `<digits>@m14force.app` and uses email+password auth.
+   If Supabase rejects that address format, switch to another scheme and update both `accounts.ts` and `index.html` (function `mail`).
+4. Test for real: first-time admin setup, create a guard and a client, clock in/out, payroll numbers, and that a client cannot read other clients' data.
+5. Hosting: the owner still needs to create an empty public GitHub repository `m14force` under `pikapoketcgmy-lgtm`; then publish `web/` with GitHub Pages.
+   Do not use the existing `caocao.car.team` repository; it belongs to a different project.
+6. Never ask the owner for the database password or a secret/service-role key.

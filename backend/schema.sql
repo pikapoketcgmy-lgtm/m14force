@@ -1,0 +1,96 @@
+-- M14 Force guard time clock: tables, access rules, clock-in functions
+create table public.profiles(
+  id uuid primary key references auth.users(id) on delete cascade,
+  role text not null check (role in ('admin','guard','client')),
+  name text not null,
+  phone text not null unique,
+  created_at timestamptz not null default now());
+create table public.guard_pay(
+  guard_id uuid primary key references public.profiles(id) on delete cascade,
+  salary numeric not null default 0,
+  std_hours numeric not null default 8,
+  ot_rate numeric not null default 20,
+  trip_rate numeric not null default 200);
+create table public.jobs(
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  client_id uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now());
+create table public.job_rates(
+  job_id uuid primary key references public.jobs(id) on delete cascade,
+  bill_rate numeric not null default 0);
+create table public.job_guards(
+  job_id uuid not null references public.jobs(id) on delete cascade,
+  guard_id uuid not null references public.profiles(id) on delete cascade,
+  primary key(job_id,guard_id));
+create table public.shifts(
+  id uuid primary key default gen_random_uuid(),
+  guard_id uuid not null references public.profiles(id) on delete cascade,
+  job_id uuid references public.jobs(id) on delete set null,
+  clock_in timestamptz not null,
+  clock_out timestamptz,
+  trip boolean not null default false,
+  rest boolean not null default false,
+  entered_by text not null default 'guard',
+  check (clock_out is null or clock_out > clock_in));
+create index shifts_guard_in on public.shifts(guard_id, clock_in desc);
+create index shifts_job on public.shifts(job_id);
+create index jobs_client on public.jobs(client_id);
+create index job_guards_guard on public.job_guards(guard_id);
+create unique index shifts_one_open on public.shifts(guard_id) where clock_out is null;
+
+create function public.is_admin() returns boolean language sql stable security definer set search_path = '' as
+$$ select exists(select 1 from public.profiles where id = (select auth.uid()) and role = 'admin') $$;
+
+alter table public.profiles enable row level security;
+alter table public.guard_pay enable row level security;
+alter table public.jobs enable row level security;
+alter table public.job_rates enable row level security;
+alter table public.job_guards enable row level security;
+alter table public.shifts enable row level security;
+
+create policy profiles_read on public.profiles for select to authenticated using (id = (select auth.uid()) or (select public.is_admin()));
+create policy profiles_admin_upd on public.profiles for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy pay_read on public.guard_pay for select to authenticated using (guard_id = (select auth.uid()) or (select public.is_admin()));
+create policy pay_admin_ins on public.guard_pay for insert to authenticated with check ((select public.is_admin()));
+create policy pay_admin_upd on public.guard_pay for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy job_guards_read on public.job_guards for select to authenticated using (guard_id = (select auth.uid()) or (select public.is_admin()));
+create policy job_guards_admin_ins on public.job_guards for insert to authenticated with check ((select public.is_admin()));
+create policy job_guards_admin_del on public.job_guards for delete to authenticated using ((select public.is_admin()));
+create policy jobs_read on public.jobs for select to authenticated using ((select public.is_admin()) or exists(select 1 from public.job_guards g where g.job_id = jobs.id and g.guard_id = (select auth.uid())));
+create policy jobs_admin_ins on public.jobs for insert to authenticated with check ((select public.is_admin()));
+create policy jobs_admin_upd on public.jobs for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy jobs_admin_del on public.jobs for delete to authenticated using ((select public.is_admin()));
+create policy rates_admin_read on public.job_rates for select to authenticated using ((select public.is_admin()));
+create policy rates_admin_ins on public.job_rates for insert to authenticated with check ((select public.is_admin()));
+create policy rates_admin_upd on public.job_rates for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy shifts_read on public.shifts for select to authenticated using (guard_id = (select auth.uid()) or (select public.is_admin()));
+create policy shifts_admin_ins on public.shifts for insert to authenticated with check ((select public.is_admin()));
+create policy shifts_admin_upd on public.shifts for update to authenticated using ((select public.is_admin())) with check ((select public.is_admin()));
+create policy shifts_admin_del on public.shifts for delete to authenticated using ((select public.is_admin()));
+
+-- Guards clock in and out through these functions, so the time is the server's time.
+create function public.clock_in(p_job uuid, p_trip boolean default false, p_rest boolean default false) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v uuid; uid uuid := auth.uid();
+begin
+  if not exists(select 1 from public.profiles where id = uid and role = 'guard') then raise exception 'not a guard'; end if;
+  if not exists(select 1 from public.job_guards where job_id = p_job and guard_id = uid) then raise exception 'job not assigned'; end if;
+  if exists(select 1 from public.shifts where guard_id = uid and clock_out is null) then raise exception 'already on duty'; end if;
+  insert into public.shifts(guard_id, job_id, clock_in, trip, rest, entered_by) values (uid, p_job, now(), coalesce(p_trip,false), coalesce(p_rest,false), 'guard') returning id into v;
+  return v;
+end $$;
+create function public.clock_out() returns void
+language sql security definer set search_path = '' as
+$$ update public.shifts set clock_out = now() where guard_id = (select auth.uid()) and clock_out is null $$;
+-- A client sees only shifts on jobs where they are the client: guard name, job name, times and their own rate.
+create function public.my_client_shifts(p_from timestamptz, p_to timestamptz)
+returns table(id uuid, job text, guard text, clock_in timestamptz, clock_out timestamptz, bill_rate numeric)
+language sql stable security definer set search_path = '' as $$
+  select s.id, j.name, p.name, s.clock_in, s.clock_out, coalesce(r.bill_rate,0)
+  from public.shifts s join public.jobs j on j.id = s.job_id join public.profiles p on p.id = s.guard_id
+  left join public.job_rates r on r.job_id = j.id
+  where j.client_id = (select auth.uid()) and (s.clock_out is null or (s.clock_in >= p_from and s.clock_in < p_to))
+  order by s.clock_in desc limit 1000 $$;
+revoke execute on function public.is_admin(), public.clock_in(uuid, boolean, boolean), public.clock_out(), public.my_client_shifts(timestamptz, timestamptz) from public, anon;
+grant execute on function public.is_admin(), public.clock_in(uuid, boolean, boolean), public.clock_out(), public.my_client_shifts(timestamptz, timestamptz) to authenticated;
