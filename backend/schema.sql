@@ -261,3 +261,6 @@ alter table public.guard_pay add column start_time time;
 
 -- Migration 16 (profile_job_position): each bodyguard can have a job position, set by the company.
 alter table public.profiles add column position text;
+
+-- Migration 17 (one_profile_per_client): each client has at most one billing/assignment record (kept in the jobs table).
+create unique index jobs_one_per_client on public.jobs(client_id) where client_id is not null;
