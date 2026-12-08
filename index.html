@@ -187,12 +187,14 @@ function adminView(){if(S.preview){if(S.roster.people[S.preview]&&S.roster.peopl
     out.push(el('p',{class:'note'},t('保镖按月算（已离职的保镖，月薪按出勤天数 ÷ 当月天数计算）：应付 = 固定月薪 + 加班工时 × 加班时薪 + 出坡天数 × 出坡津贴。当天总工时超过每日标准工时的部分算加班；出坡当天不算加班，按天给出坡津贴。休息日和公共假期上班只算工时，当天不另算加班和出坡津贴：休息日按正常时薪，公共假期按双倍时薪（时薪即保镖的加班时薪）。向顾客收的金额：固定月费的任务 = 每位保镖月费 × 出勤天数 ÷ 当月天数；一口价的任务 = 当月有出勤就收总额；按工时的任务 = 工时 × 收费时薪。工时只计算已下班的记录。')));
   }else if(S.tab==='log'){
     out.push(el('button',{class:'pri',onclick:()=>shiftDialog()},t('补录一条打卡')));
-    {const cs=[...new Set(sm.list.filter(s=>hrs(s)).map(s=>J(s.job).client||'-'))].sort((a,b)=>(a==='-'?'\uffff':P(a).label).localeCompare(b==='-'?'\uffff':P(b).label));
-      if(cs.length)for(const c of cs)out.push(hoursGrid(sm.list.filter(s=>(J(s.job).client||'-')===c),s=>s.gid,g=>P(g).label,c==='-'?t('未指定顾客'):P(c).label));else out.push(hoursGrid([],s=>s.gid,g=>P(g).label))}
-    out.push(el('h2',{style:'margin:0;font-size:15px'},t('每次打卡')));
-    out.push(el('div',{class:'card'},sm.list.length?el('div',{class:'list'},sm.list.map(s=>el('div',{class:'item'},
-      el('div',null,P(s.gid).label+' · '+J(s.job).name+' ',latePill(s,P(s.gid).start,firsts(Object.values(S.logs).flat())),s.trip&&el('span',{class:'pill'},t('出坡')),s.stby&&el('span',{class:'pill'},t('待命')),s.hol&&el('span',{class:'pill'},t('公共假期 ×2')),s.rest&&!s.hol&&el('span',{class:'pill'},t('休息日')),el('div',{class:'sub'},fmtD(s.in)+t('　')+fmtT(s.in)+' – '+(s.out?fmtT(s.out)+t('　')+fh(hrs(s))+t(' 小时')+(J(s.job).mode==='hourly'?t('　')+rm(hrs(s)*hr(J(s.job))):''):t('未下班')),s.note&&el('div',null,t('地点：')+s.note),(s.ilat!=null||s.olat!=null)&&el('div',null,mapLink(s.ilat,s.ilng,s.iacc,t('上班位置')),mapLink(s.olat,s.olng,s.oacc,t('下班位置'))),jump(s.iflag,t('上班')),jump(s.oflag,t('下班')))),
-      el('div',{class:'row tight'},(s.pin||s.pout)&&el('button',{class:'sm',onclick:()=>photos(s)},t('照片')),el('button',{class:'sm',onclick:()=>shiftDialog(s)},t('修改')))))):el('p',{class:'note'},t('这个月没有打卡记录。'))));
+    {const fsAll=firsts(Object.values(S.logs).flat()),srow=s=>el('div',{class:'item'},
+      el('div',null,P(s.gid).label+' · '+J(s.job).name+' ',latePill(s,P(s.gid).start,fsAll),s.trip&&el('span',{class:'pill'},t('出坡')),s.stby&&el('span',{class:'pill'},t('待命')),s.hol&&el('span',{class:'pill'},t('公共假期 ×2')),s.rest&&!s.hol&&el('span',{class:'pill'},t('休息日')),el('div',{class:'sub'},fmtD(s.in)+t('　')+fmtT(s.in)+' – '+(s.out?fmtT(s.out)+t('　')+fh(hrs(s))+t(' 小时')+(J(s.job).mode==='hourly'?t('　')+rm(hrs(s)*hr(J(s.job))):''):t('未下班')),s.note&&el('div',null,t('地点：')+s.note),(s.ilat!=null||s.olat!=null)&&el('div',null,mapLink(s.ilat,s.ilng,s.iacc,t('上班位置')),mapLink(s.olat,s.olng,s.oacc,t('下班位置'))),jump(s.iflag,t('上班')),jump(s.oflag,t('下班')))),
+      el('div',{class:'row tight'},(s.pin||s.pout)&&el('button',{class:'sm',onclick:()=>photos(s)},t('照片')),el('button',{class:'sm',onclick:()=>shiftDialog(s)},t('修改'))));
+      const cs=[...new Set(sm.list.map(s=>J(s.job).client||'-'))].sort((a,b)=>(a==='-'?'\uffff':P(a).label).localeCompare(b==='-'?'\uffff':P(b).label));
+      if(!cs.length)out.push(el('div',{class:'card'},el('p',{class:'note'},t('这个月没有打卡记录。'))));
+      for(const c of cs){const ls=sm.list.filter(s=>(J(s.job).client||'-')===c),nm=c==='-'?t('未指定顾客'):P(c).label;
+        out.push(el('h2',{class:'cl-head',style:'margin:8px 0 0'},c==='-'||!S.roster.people[c]?nm:el('button',{class:'sm',onclick:()=>personView(c)},nm)),hoursGrid(ls,s=>s.gid,g=>P(g).label),el('div',{class:'card'},el('h2',null,t('每次打卡')),el('div',{class:'list'},ls.map(srow))))}}
+
   }else{
     const ppl=role=>Object.keys(S.roster.people).filter(id=>S.roster.people[id].role===role&&!S.roster.people[id].off);
     const jobOf=c=>Object.values(S.roster.jobs).find(j=>j.client===c),cliOf=g=>{const j=Object.values(S.roster.jobs).find(j=>(j.guards||[]).includes(g));return j&&j.client?P(j.client).label:''};
