@@ -258,3 +258,6 @@ alter table public.guard_pay add column start_time time;
 
 -- Migration 15 (guard_one_client_only): see the Supabase migration of this name. Triggers job_guards_one_client and
 -- jobs_client_change_check stop a guard from being assigned to jobs of more than one client.
+
+-- Migration 16 (profile_job_position): each bodyguard can have a job position, set by the company.
+alter table public.profiles add column position text;
