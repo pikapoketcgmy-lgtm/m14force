@@ -175,7 +175,8 @@ function adminView(){if(S.preview){if(S.roster.people[S.preview]&&S.roster.peopl
     out.push(el('p',{class:'note'},t('保镖按月算（已离职的保镖，月薪按出勤天数 ÷ 当月天数计算）：应付 = 固定月薪 + 加班工时 × 加班时薪 + 出坡天数 × 出坡津贴。当天总工时超过每日标准工时的部分算加班；出坡当天不算加班，按天给出坡津贴。休息日和公共假期上班只算工时，当天不另算加班和出坡津贴：休息日按正常时薪，公共假期按双倍时薪（时薪即保镖的加班时薪）。向顾客收的金额：固定月费的任务 = 每位保镖月费 × 出勤天数 ÷ 当月天数；一口价的任务 = 当月有出勤就收总额；按工时的任务 = 工时 × 收费时薪。工时只计算已下班的记录。')));
   }else if(S.tab==='log'){
     out.push(el('button',{class:'pri',onclick:()=>shiftDialog()},t('补录一条打卡')));
-    out.push(dayCard(sm.list,x=>x.gid,k=>P(k).label,k=>P(k).stdH||8));
+    {const cs=[...new Set(sm.list.filter(s=>hrs(s)).map(s=>J(s.job).client||'-'))].sort((a,b)=>(a==='-'?'\uffff':P(a).label).localeCompare(b==='-'?'\uffff':P(b).label));
+      if(cs.length)for(const c of cs)out.push(hoursGrid(sm.list.filter(s=>(J(s.job).client||'-')===c),s=>s.gid,g=>P(g).label,c==='-'?t('未指定顾客'):P(c).label));else out.push(hoursGrid([],s=>s.gid,g=>P(g).label))}
     out.push(el('h2',{style:'margin:0;font-size:15px'},t('每次打卡')));
     out.push(el('div',{class:'card'},sm.list.length?el('div',{class:'list'},sm.list.map(s=>el('div',{class:'item'},
       el('div',null,P(s.gid).label+' · '+J(s.job).name+' ',latePill(s,P(s.gid).start,firsts(Object.values(S.logs).flat())),s.trip&&el('span',{class:'pill'},t('出坡')),s.stby&&el('span',{class:'pill'},t('待命')),s.hol&&el('span',{class:'pill'},t('公共假期 ×2')),s.rest&&!s.hol&&el('span',{class:'pill'},t('休息日')),el('div',{class:'sub'},fmtD(s.in)+t('　')+fmtT(s.in)+' – '+(s.out?fmtT(s.out)+t('　')+fh(hrs(s))+t(' 小时')+(J(s.job).mode==='hourly'?t('　')+rm(hrs(s)*hr(J(s.job))):''):t('未下班')),s.note&&el('div',null,t('地点：')+s.note),(s.ilat!=null||s.olat!=null)&&el('div',null,mapLink(s.ilat,s.ilng,s.iacc,t('上班位置')),mapLink(s.olat,s.olng,s.oacc,t('下班位置'))),jump(s.iflag,t('上班')),jump(s.oflag,t('下班')))),
@@ -299,9 +300,9 @@ function dayCard(list,key,name,ot){const keys=[];for(const x of list){const k=ke
     el('div',{class:'scroll'},el('table',null,el('tr',null,el('th',null,t('日期')),el('th',{class:'n'},t('工时')),ot&&el('th',{class:'n'},t('加班'))),
       dk.map(k=>el('tr',null,el('td',null,fmtD(dm[k].at)+' ',dm[k].trip&&el('span',{class:'pill'},t('出坡')),dm[k].hol&&el('span',{class:'pill'},t('公共假期 ×2')),dm[k].rest&&!dm[k].hol&&el('span',{class:'pill'},t('休息日'))),el('td',{class:'n'},fh(dm[k].h)),ot&&el('td',{class:'n'},fh(dm[k].ot)))),
       el('tr',null,el('th',null,t('合计')+' '+dk.length+t(' 天')),el('th',{class:'n'},fh(H)),ot&&el('th',{class:'n'},fh(O))))))}
-function hoursGrid(list,key,name){const dm={},gs=[];for(const s of list){const h=hrs(s);if(!h)continue;const k=toLocal(s.in).slice(0,10),g=key(s);if(!gs.includes(g))gs.push(g);(dm[k]=dm[k]||{t:s.in,g:{}}).g[g]=(dm[k].g[g]||0)+h}
+function hoursGrid(list,key,name,title){const dm={},gs=[];for(const s of list){const h=hrs(s);if(!h)continue;const k=toLocal(s.in).slice(0,10),g=key(s);if(!gs.includes(g))gs.push(g);(dm[k]=dm[k]||{t:s.in,g:{}}).g[g]=(dm[k].g[g]||0)+h}
   const days=Object.keys(dm).sort(),tot=g=>days.reduce((a,k)=>a+(dm[k].g[g]||0),0),sum=k=>gs.reduce((a,g)=>a+(dm[k].g[g]||0),0);gs.sort((a,b)=>name(a).localeCompare(name(b)));
-  return el('div',{class:'card'},el('h2',null,t('每位保镖每天的工时')),days.length?el('div',{class:'scroll'},el('table',null,el('tr',null,el('th',null,t('日期')),gs.map(g=>el('th',{class:'n'},name(g))),gs.length>1?el('th',{class:'n'},t('合计')):null),
+  return el('div',{class:'card'},el('h2',null,(title?title+' · ':'')+t('每位保镖每天的工时')),days.length?el('div',{class:'scroll'},el('table',null,el('tr',null,el('th',null,t('日期')),gs.map(g=>el('th',{class:'n'},name(g))),gs.length>1?el('th',{class:'n'},t('合计')):null),
     days.map(k=>el('tr',null,el('td',null,fmtD(dm[k].t)),gs.map(g=>el('td',{class:'n'},dm[k].g[g]?fh(dm[k].g[g]):'–')),gs.length>1?el('td',{class:'n'},fh(sum(k))):null)),
     el('tr',null,el('td',null,el('b',null,t('合计'))),gs.map(g=>el('td',{class:'n'},el('b',null,fh(tot(g))))),gs.length>1?el('td',{class:'n'},el('b',null,fh(gs.reduce((a,g)=>a+tot(g),0)))):null))):el('p',{class:'note'},t('这个月还没有已下班的记录。')),days.length?el('p',{class:'note'},t('未下班的记录不计入工时。')):null)}
 function clientView(){const all=(S.cl&&S.cl.shifts)||[],list=all.filter(s=>ym(s.in)===S.month),on=all.filter(s=>!s.out);
