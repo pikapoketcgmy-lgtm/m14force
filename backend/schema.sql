@@ -264,3 +264,26 @@ alter table public.profiles add column position text;
 
 -- Migration 17 (one_profile_per_client): each client has at most one billing/assignment record (kept in the jobs table).
 create unique index jobs_one_per_client on public.jobs(client_id) where client_id is not null;
+
+-- Migration 18 (client_sees_own_bodyguards): NOT YET APPLIED on 2026-12-09, because the Supabase connector was pointed at another
+-- organization. Apply it as one migration. Until then the client screen still works and lists bodyguards by name without picture or position.
+create function public.client_has_guard(p_guard uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists(select 1 from public.job_guards g join public.jobs j on j.id = g.job_id where j.client_id = (select auth.uid()) and g.guard_id = p_guard)
+      or exists(select 1 from public.shifts s join public.jobs j on j.id = s.job_id where j.client_id = (select auth.uid()) and s.guard_id = p_guard) $$;
+create function public.my_client_guards()
+returns table(guard_id uuid, name text, job_position text, photo text, since timestamptz, standby boolean)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.name, p.position, p.photo, o.clock_in, coalesce(o.standby, false)
+  from public.profiles p
+  left join lateral (select s.clock_in, s.standby from public.shifts s join public.jobs j on j.id = s.job_id
+                     where s.guard_id = p.id and s.clock_out is null and j.client_id = (select auth.uid()) order by s.clock_in desc limit 1) o on true
+  where p.role = 'guard' and p.active
+    and (exists(select 1 from public.job_guards g join public.jobs j on j.id = g.job_id where j.client_id = (select auth.uid()) and g.guard_id = p.id) or o.clock_in is not null)
+  order by p.name $$;
+revoke execute on function public.client_has_guard(uuid), public.my_client_guards() from public, anon;
+grant execute on function public.client_has_guard(uuid), public.my_client_guards() to authenticated;
+drop policy profile_photos_read on storage.objects;
+create policy profile_photos_read on storage.objects for select to authenticated
+  using (bucket_id = 'profile-photos' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())
+         or public.client_has_guard(((storage.foldername(name))[1])::uuid)));
