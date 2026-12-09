@@ -265,8 +265,7 @@ alter table public.profiles add column position text;
 -- Migration 17 (one_profile_per_client): each client has at most one billing/assignment record (kept in the jobs table).
 create unique index jobs_one_per_client on public.jobs(client_id) where client_id is not null;
 
--- Migration 18 (client_sees_own_bodyguards): NOT YET APPLIED on 2026-12-09, because the Supabase connector was pointed at another
--- organization. Apply it as one migration. Until then the client screen still works and lists bodyguards by name without picture or position.
+-- Migration 18 (client_sees_own_bodyguards): a client can see their own bodyguards' name, position, picture and duty status. Applied 2026-12-09.
 create function public.client_has_guard(p_guard uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists(select 1 from public.job_guards g join public.jobs j on j.id = g.job_id where j.client_id = (select auth.uid()) and g.guard_id = p_guard)
@@ -287,3 +286,10 @@ drop policy profile_photos_read on storage.objects;
 create policy profile_photos_read on storage.objects for select to authenticated
   using (bucket_id = 'profile-photos' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())
          or public.client_has_guard(((storage.foldername(name))[1])::uuid)));
+
+-- Migration 19 (profile_photos_read_safe_cast): same photo rule, but a file whose folder is not a person id can never raise an error.
+drop policy profile_photos_read on storage.objects;
+create policy profile_photos_read on storage.objects for select to authenticated
+  using (bucket_id = 'profile-photos' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())
+         or case when (storage.foldername(name))[1] ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+                 then public.client_has_guard(((storage.foldername(name))[1])::uuid) else false end));
