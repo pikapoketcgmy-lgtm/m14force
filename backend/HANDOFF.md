@@ -93,3 +93,7 @@ everything and calculates pay. Sign-in is phone number + password. UI is Chinese
 - RLS: admin reads and writes everything; a guard reads only their own rows with status `issued`.
 - Admin: 结算 tab, column 工资单 on each guard row. Opens prefilled from the month's payroll (salary, OT, rest day, holiday, outstation); EPF/SOCSO/EIS lines start at 0 for the admin to fill. Save draft, issue, print / save as PDF, delete. Payroll maths unchanged.
 - Guard: card 我的工资单 lists issued payslips; view and print / save as PDF.
+
+## Monthly profit and loss, sponsorship (Dec 21, 2026)
+- Admin tab 盈亏 in the clock-in app (admin only). Income excl. SST: online bookings with status confirmed/done and not is_test, by service month (start_at); bodyguard OT with ot_status paid; client bills from 结算 (sums().bill). SST shown separately. Costs: bodyguard pay (payslip total earnings where a payslip exists, else payroll amount) + `pl_expenses` rows the admin adds (migration monthly_pl_expenses, admin-only RLS).
+- Job billing mode `sponsor` (migration job_sponsor_mode): client is charged nothing, OT/rest/holiday extras for that job are not billed (sums(), my_client_extras, my_client_jobs updated). `monthly_fee` on a sponsor job is the normal value for the record. P&L lists sponsored work with days, hours and normal value. Payroll unchanged.
