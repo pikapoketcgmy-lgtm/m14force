@@ -419,8 +419,7 @@ function openPay(){
    <p class="note">${L("预订编号","Booking")} <b style="color:var(--ink)">${esc(holdRef.ref)}</b> · ${L("保留到","held until")} ${hhmm(holdRef.until)}</p>
    ${bankOk?`<div class="bank"><div class="note">${L("银行","Bank")}</div><b>${esc(S.bank_name)}</b>
      <div class="note" style="margin-top:6px">${L("户口名称","Account name")}</div><b>${esc(S.bank_account_name||"")}</b>
-     <div class="note" style="margin-top:6px">${L("户口号码","Account number")}</div><b style="letter-spacing:.05em">${esc(S.bank_account_no)}</b>
-     ${S.duitnow_qr?`<div><img src="${esc(photoUrl(S.duitnow_qr))}" alt="DuitNow QR"></div>`:""}</div>
+     <div class="note" style="margin-top:6px">${L("户口号码","Account number")}</div><b style="letter-spacing:.05em">${esc(S.bank_account_no)}</b></div>
      <p class="note">${L(`请转 ${money(holdRef.total)}，备注写预订编号 ${holdRef.ref}。转好后上传付款单（截图或 PDF）。`,`Transfer ${money(holdRef.total)} with reference ${holdRef.ref}, then upload the receipt (screenshot or PDF).`)}</p>`
     :`<p class="err">${L("公司户口资料还没设置好，请先联系我们。","Our bank details aren't set up yet. Please contact us.")}</p>`}
    <label class="f" for="rcpt">${L("付款单","Receipt")}</label><input id="rcpt" type="file" accept="image/*,application/pdf">
@@ -781,7 +780,6 @@ function aPrices(){
   <h3>${L("收款户口（客户付款时会看到）","Bank account (shown to customers at payment)")}</h3>
   <div class="grid g3">${[["bank_name",L("银行","Bank"),"Maybank"],["bank_account_name",L("户口名称","Account name"),"M14 FORCE SDN BHD"],["bank_account_no",L("户口号码","Account number"),""]]
      .map(([k,t,ph])=>`<div><label class="f">${t}</label><input data-settext="${k}" maxlength="120" value="${esc(S[k]||"")}" placeholder="${esc(ph)}"></div>`).join("")}</div>
-  <p class="note">${L("DuitNow QR 可以在“照片”里上传。","You can upload a DuitNow QR under Photos.")}</p>
   <h3>${L("公司资料（印在正式收据上）","Company details (printed on official receipts)")}</h3>
   <div class="grid g2">${[["company_name",L("公司名称","Company name"),"M14 FORCE SDN BHD"],["company_ssm",L("SSM 注册号码","SSM registration number"),""],["company_sst_no",L("SST 注册号码","SST registration number"),""]]
      .map(([k,t,ph])=>`<div><label class="f">${t}</label><input data-settext="${k}" maxlength="300" value="${esc(S[k]||"")}" placeholder="${esc(ph)}"></div>`).join("")}</div>
@@ -815,7 +813,7 @@ function aPhotos(){
    <label class="btn ghost sm" style="display:inline-flex;align-items:center;margin-top:10px;cursor:pointer">${L("上传照片","Upload photos")}<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-upload="${esc(key)}" style="display:none"></label></div>`;
   return `<p class="note">${L("每张照片最大 5MB（JPG、PNG、WebP）。第一张会显示在预订页面上，客户可以左右滑看其他照片。","Up to 5 MB each (JPG, PNG, WebP). The first one shows on the booking page; customers can swipe for the rest.")}</p>
    <div class="err" id="uerr"></div>
-   ${models.map(m=>block(L(m.name_zh,m.name_en),m.photos,"m:"+m.code)).join("")}${block(L("保镖服务","Bodyguard service"),S.guard_photos,"guard")}${block(L("DuitNow QR（只放一张）","DuitNow QR (one image)"),S.duitnow_qr?[S.duitnow_qr]:[],"qr")}`;
+   ${models.map(m=>block(L(m.name_zh,m.name_en),m.photos,"m:"+m.code)).join("")}${block(L("保镖服务","Bodyguard service"),S.guard_photos,"guard")}`;
 }
 async function uploadPics(key, files){
   const paths=[]; $("uerr").textContent=L("上传中…","Uploading…");
