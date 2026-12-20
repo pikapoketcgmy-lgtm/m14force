@@ -82,3 +82,8 @@ everything and calculates pay. Sign-in is phone number + password. UI is Chinese
 - The clock-in app moved to https://m14force.com/staff/ (same origin, so guards stay signed in and the Android app's location permission still works).
 - The booking page sends the Android app (user agent `M14ForceApp`) and the old installed home-screen app (standalone mode) straight to /staff/. No new APK is needed.
 - The old root `sw.js` now removes itself and its cache; the clock-in app registers `staff/sw.js` (scope /staff/).
+
+## Dec 20, 2026: leave requests (请假)
+- Table `leave_requests` (kind annual/sick/emergency/unpaid/other, start/end date, half day, reason, optional MC photo in private bucket `leave-docs`, status pending/approved/rejected/cancelled). Migration `guard_leave_requests`.
+- Guards apply and cancel their own pending requests (`leave_cancel`); only admin approves or rejects (`leave_decide`). RLS: guards see their own, admin sees all.
+- Clock-in app: guard screen has a 请假 card; admin has a 请假 tab with the pending count. Payroll figures are unchanged by leave.
