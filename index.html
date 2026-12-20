@@ -581,6 +581,7 @@ function rcButtons(list,key){ return (list||[]).map((r,i)=>`<button class="btn g
 let rcPick={};
 
 /* ===== Admin ===== */
+let spOpen=false, spMsg="";
 let admin={ok:false,checked:false}, atab="bookings", afilter="open", adate=todayStr(), A={bookings:[],vehicles:[]};
 const normPhone=p=>{let d=String(p||"").replace(/\D/g,""); if(d.startsWith("0")) d="6"+d; return d.length>=9&&d.length<=15?d:null;};
 async function checkAdmin(){
@@ -618,13 +619,34 @@ function aBookings(){
   const now=Date.now(), t=todayStr(); const k={check:0,pend:0,today:0,rev:0};
   A.bookings.forEach(b=>{ if(b.status==="receipt_uploaded"||b.status==="paid")k.check++; if(b.status==="pending_payment")k.pend++;
     if(new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date(b.start_at))===t&&["paid","confirmed"].includes(b.status))k.today++;
-    if(["confirmed","done"].includes(b.status)&&!b.is_test)k.rev+=Number(b.paid_amount)||0; });
+    if(["confirmed","done"].includes(b.status)&&!b.is_test&&!b.sponsor)k.rev+=Number(b.paid_amount)||0; });
   const list=A.bookings.filter(b=> afilter==="all"||(afilter==="open"?["pending_payment","receipt_uploaded","paid","confirmed"].includes(b.status)&&Date.parse(b.end_at)>now-864e5:b.status===afilter));
   const fl=[["open",L("进行中","Open")],["receipt_uploaded",L("待核对付款","To check")],["confirmed",L("已确认","Confirmed")],["done",L("已完成","Completed")],["all",L("全部","All")]];
-  return `<div class="kpis"><div><b>${k.check}</b><span>${L("付款单待核对","Receipts to check")}</span></div><div><b>${k.pend}</b><span>${L("等待付款","Awaiting payment")}</span></div>
+  return `${admin.isAdmin?spForm():""}<div class="kpis"><div><b>${k.check}</b><span>${L("付款单待核对","Receipts to check")}</span></div><div><b>${k.pend}</b><span>${L("等待付款","Awaiting payment")}</span></div>
    <div><b>${k.today}</b><span>${L("今天的行程","Trips today")}</span></div><div><b>${money(k.rev)}</b><span>${L("已确认收款","Confirmed received")}</span></div></div>
    <div class="row" style="margin-bottom:12px">${fl.map(([v,tx])=>`<button class="btn sm ${afilter===v?"":"ghost"}" data-act="afilter" data-v="${v}">${tx}</button>`).join("")}</div>
    ${list.length?list.map(bkCard).join(""):`<div class="card note">${L("没有预订。","No bookings.")}</div>`}`;
+}
+function spForm(){
+  if(!spOpen) return `<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="spopen">${L("新增赞助","Add sponsorship")}</button>${spMsg?`<span class="note">${esc(spMsg)}</span>`:""}</div>`;
+  const ms=models.filter(m=>m.active!==false);
+  return `<div class="card"><h2>${L("新增赞助（不收钱）","Add sponsorship (free of charge)")}</h2>
+   <p class="note">${L("赞助单直接算已确认，不用付款、不开收据、不收加班费，车会排进车辆排班。客服 Telegram 群会收到通知。","A sponsored booking is confirmed straight away: no payment, no receipt and no overtime charge. The car goes into the car schedule and the CS Telegram group is told.")}</p>
+   <form id="spf"><div class="grid g2">
+    <div><label class="f">${L("赞助对象 / 活动","Sponsored party / event")}</label><input id="sp_name" maxlength="120"></div>
+    <div><label class="f">${L("联系电话（可留空）","Contact phone (optional)")}</label><input id="sp_phone" type="tel" maxlength="40"></div>
+    <div><label class="f">${L("服务","Service")}</label><select id="sp_service"><option value="car">${L("豪华车（可加保镖）","Luxury car (bodyguards optional)")}</option><option value="guard">${L("只有保镖","Bodyguards only")}</option></select></div>
+    <div id="sp_modelw"><label class="f">${L("车型","Car model")}</label><select id="sp_model">${ms.map(m=>`<option value="${esc(m.code)}">${esc(L(m.name_zh,m.name_en))}</option>`).join("")}</select></div>
+    <div><label class="f">${L("日期","Date")}</label><input id="sp_date" type="date" value="${todayStr()}"></div>
+    <div><label class="f">${L("开始时间","Start time")}</label><input id="sp_time" type="time" value="10:00"></div>
+    <div><label class="f">${L("小时","Hours")}</label><input id="sp_hours" type="number" min="1" max="168" step="1" value="4"></div>
+    <div><label class="f">${L("保镖人数","Bodyguards")}</label><input id="sp_guards" type="number" min="0" max="20" step="1" value="0"></div>
+    <div id="sp_areaw"><label class="f">${L("地区","Area")}</label><select id="sp_area"><option value="kv">${L("吉隆坡区","Klang Valley")}</option><option value="out">${L("出外坡","Outstation")}</option></select></div>
+    <div><label class="f">${L("地点","Pickup / venue")}</label><input id="sp_pickup" maxlength="300"></div>
+    <div><label class="f">${L("目的地（可留空）","Destination (optional)")}</label><input id="sp_dest" maxlength="300"></div>
+    <div><label class="f">${L("备注（可留空）","Notes (optional)")}</label><input id="sp_notes" maxlength="1000"></div>
+   </div><div class="err" id="sperr"></div>
+   <div class="row" style="margin-top:10px"><button type="button" class="btn ghost sm" data-act="spclose">${L("取消","Cancel")}</button><button class="btn sm">${L("加赞助单","Add sponsored booking")}</button></div></form></div>`;
 }
 function bkCard(b){
   const s=Date.parse(b.start_at), e=Date.parse(b.end_at), car=A.vehicles.find(v=>v.id===b.vehicle_id), wa=b.phone.replace(/\D/g,"");
@@ -636,9 +658,9 @@ function bkCard(b){
   if(b.status==="confirmed") acts+=`<button class="btn sm" data-act="st" data-id="${b.id}" data-v="done">${L("标记完成","Mark completed")}</button>`;
   if(["pending_payment","receipt_uploaded","paid","confirmed"].includes(b.status)) acts+=`<button class="btn bad sm" data-act="cancel" data-id="${b.id}">${L("取消","Cancel")}</button>`;
   if(b.model&&["pending_payment","receipt_uploaded","paid","confirmed"].includes(b.status)&&same.length>1) acts+=`<select style="width:auto;padding:6px 10px;font-size:14px" data-act="reassign" data-id="${b.id}">${same.map(v=>`<option value="${v.id}" ${v.id===b.vehicle_id?"selected":""}>${L("车：","Car: ")}${esc(v.name)}${v.plate?" ("+esc(v.plate)+")":""}</option>`).join("")}</select>`;
-  return `<div class="bk"><div class="top"><div><div class="who">${esc(b.customer_name)}${b.customer_id?` <span class="tag mem" style="margin-top:0">${L("会员","Member")}</span>`:""} <span class="note">· ${esc(b.ref)}</span>${b.is_test?` <span class="tag test">${L("测试付款","Test payment")}</span>`:""}</div>
+  return `<div class="bk"><div class="top"><div><div class="who">${esc(b.customer_name)}${b.customer_id?` <span class="tag mem" style="margin-top:0">${L("会员","Member")}</span>`:""} <span class="note">· ${esc(b.ref)}</span>${b.is_test?` <span class="tag test">${L("测试付款","Test payment")}</span>`:""}${b.sponsor?` <span class="tag mem" style="margin-top:0">${L("赞助","Sponsored")}</span>`:""}</div>
    <div class="meta">${fmt(s)} – ${hhmm(e)} · ${b.hours}${L("小时","h")}</div></div>
-   <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.paid_amount)?` · ${L("已收","received")}`:""}</div></div></div>
+   <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${b.sponsor?`${L("不收钱","Free")}${Number(b.list_price)?` · ${L("正常价","normal")} ${money(b.list_price)}`:""}`:`${money(b.price)}${Number(b.paid_amount)?` · ${L("已收","received")}`:""}`}</div></div></div>
    ${Number(b.sst)>0?`<div class="meta">${L("含","Incl.")} SST ${+b.sst_pct}% ${money(b.sst)}</div>`:""}
    ${Number(b.discount)>0?`<div class="meta">${L("优惠：","Promotion: ")}− ${money(b.discount)}${b.list_price?` (${L("原价","was")} ${money(b.list_price)})`:""}</div>`:""}
    ${b.area?`<div class="meta">${L("方案：","Plan: ")}<b>${planLabel(b)}</b> · ${areaName(b.area)}</div>`:""}
@@ -655,6 +677,7 @@ const otTotal=b=>(Number(b.ot_amount)||0)+(Number(b.ot_sst)||0);
 function otBlock(b){
   if(!(b.guards>0)||!["paid","confirmed","done"].includes(b.status)) return "";
   const names=(b.guard_ids||[]).map(id=>(A.guards.find(g=>g.id===id)||{}).name).filter(Boolean);
+  if(b.sponsor) return `<div class="otbox"><div class="meta"><b>${L("保镖加班","Bodyguard OT")}</b> · ${L("赞助单，不收加班费","Sponsored, no overtime charge")}</div>${admin.isAdmin?`<div class="meta">${L("这单的保镖：","Guards on this job: ")}${names.length?esc(names.join(", ")):`<i>${L("还没指派","none assigned")}</i>`}</div><div class="acts" style="margin-top:6px"><button class="btn ghost sm" data-act="gassign" data-id="${b.id}">${L("指派保镖","Assign guards")}</button></div>`:""}</div>`;
   let h=`<div class="otbox"><div class="meta"><b>${L("保镖加班","Bodyguard OT")}</b> · `;
   if(b.ot_status==="owed") h+=`<span style="color:var(--warn)">${L("待收","To collect")} <b>${money(otTotal(b))}</b></span> (${fmtH(b.ot_hours)} × ${money(S.guard_ot)} + SST)`;
   else if(b.ot_status==="paid") h+=`<span style="color:var(--ok)">${L("已收","Collected")} ${money(otTotal(b))}</span>`;
@@ -968,6 +991,8 @@ document.addEventListener("click", async ev=>{
     case "dlgno": dlgCb=null; return closeModal();
     case "atab": atab=v; return render();
     case "afilter": afilter=v; return render();
+    case "spopen": spOpen=true; spMsg=""; render(); { const sv=$("sp_service"), sync=()=>{ $("sp_modelw").hidden=$("sp_areaw").hidden=sv.value!=="car"; if(sv.value==="guard"&&+$("sp_guards").value<1) $("sp_guards").value=1; }; sv.addEventListener("change",sync); sync(); } return;
+    case "spclose": spOpen=false; return render();
     case "reload": await loadAdmin(); return render();
     case "logout": await sb.auth.signOut(); admin={ok:false,checked:true}; staff=null; tg=null; promoList=null; memberList=null; cust={checked:false,profile:null}; return render();
     case "st": return setStatus(t.dataset.id,v);
@@ -1014,6 +1039,16 @@ document.addEventListener("change", async ev=>{
   if(t.dataset.set){ const {error}=await sb.from("bk_settings").update({[t.dataset.set]:t.value.trim()===""&&/^guard_(day|night|return)_/.test(t.dataset.set)?null:+t.value,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
 });
 document.addEventListener("submit", async ev=>{
+  if(ev.target.id==="spf"){ ev.preventDefault(); const e=$("sperr"), svc=$("sp_service").value, name=$("sp_name").value.trim(), pickup=$("sp_pickup").value.trim(), hrs=Math.round(+$("sp_hours").value), g=Math.round(+$("sp_guards").value||0), d=$("sp_date").value, tm=$("sp_time").value;
+    if(!name) return e.textContent=L("请填写赞助对象或活动。","Enter who or what is sponsored.");
+    if(!d||!tm) return e.textContent=L("请填写日期和时间。","Enter the date and time.");
+    if(!(hrs>=1&&hrs<=168)) return e.textContent=L("小时要在 1 到 168 之间。","Hours must be 1 to 168.");
+    if(svc==="guard"&&g<1) return e.textContent=L("只有保镖的话，至少 1 位。","Bodyguards only needs at least 1.");
+    if(!pickup) return e.textContent=L("请填写地点。","Enter the pickup or venue.");
+    const btn=ev.target.querySelector("button:not([type=button])"); btn.disabled=true;
+    const {data,error}=await sb.rpc("bk_admin_sponsor",{p_service:svc,p_model:svc==="car"?$("sp_model").value:null,p_start:iso(d,tm),p_hours:hrs,p_guards:g,p_name:name,p_phone:$("sp_phone").value.trim()||null,p_pickup:pickup,p_dest:$("sp_dest").value.trim()||null,p_notes:$("sp_notes").value.trim()||null,p_area:svc==="car"?$("sp_area").value:null});
+    if(error){ btn.disabled=false; return e.textContent=errText(error); }
+    spOpen=false; spMsg=L("已加赞助单 ","Sponsored booking added: ")+data.ref; await loadAdmin(); return render(); }
   if(ev.target.id==="gassignf"){ ev.preventDefault(); const f=ev.target, ids=[...f.querySelectorAll("input[type=checkbox]:checked")].map(x=>x.value);
     const {error}=await sb.rpc("bk_admin_set_guards",{p_booking:f.dataset.id,p_guards:ids}); if(error){ $("gerr").textContent=errText(error); return; }
     closeModal(); await loadAdmin(); return render(); }
