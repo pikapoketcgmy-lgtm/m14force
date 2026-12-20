@@ -843,6 +843,7 @@ function aNotify(){
   const st = tg.enabled&&tg.chat_id ? `<span class="tag ok">${L("已开启","On")} · ${esc(tg.chat_title||tg.chat_id)}</span>` : `<span class="tag no">${L("未开启","Off")}</span>`;
   return `<div class="card"><h2>${L("Telegram 通知","Telegram alerts")}</h2>
    <p>${st}</p>
+   <div class="row" style="margin:6px 0 10px"><span>${L("通知语言","Alert language")}</span><select id="tglang" style="width:auto" data-act="tglang"><option value="zh" ${tg.lang!=="en"?"selected":""}>中文</option><option value="en" ${tg.lang==="en"?"selected":""}>English</option></select><span class="note" id="tglangmsg"></span></div>
    <p class="note">${L("客户上传付款单后，客服群组会马上收到 Telegram 通知，内容有预订编号、服务、用途、时间、车辆、地点、客户电话和金额。","When a customer uploads a payment receipt, your customer service group gets a Telegram message with the booking number, service, purpose, time, car, place, customer phone and amount.")}</p>
    <h3>1. ${L("在 Telegram 开机器人","Create the bot in Telegram")}</h3>
    <p class="note">${L("在 Telegram 搜索 @BotFather，发 /newbot，照指示取名字。BotFather 会给您一串 token（像 123456789:ABC…）。把它贴在下面，只贴在这里，不要发给别人。","In Telegram, search @BotFather, send /newbot and follow the steps. BotFather gives you a token (like 123456789:ABC…). Paste it below, here only, and don't send it to anyone.")}</p>
@@ -1008,6 +1009,7 @@ document.addEventListener("click", async ev=>{
     case "day": adate=addDays(adate,+v); return render();
     case "tgfind": return tgFind();
     case "tguse": { const {error}=await sb.rpc("bk_admin_tg_set_chat",{p_chat_id:t.dataset.id,p_title:t.dataset.title}); tgMsg=error?errText(error):""; tgChats=null; return loadTg(); }
+    case "tglang": return;
     case "tgoff": return dlg(L("关闭 Telegram 通知？","Turn off Telegram alerts?"),{ok:L("关闭","Turn off"),onOk:async()=>{ await sb.rpc("bk_admin_tg_disable"); await loadTg(); }});
     case "custpick": ev.preventDefault(); readContact(); if(v==="guest"){ F.guest=true; F.auth=false; } else { F.auth=true; F.guest=false; custMode="signup"; } custMsg=""; step=3; view="book"; return render();
     case "custmode": ev.preventDefault(); readContact(); custMode=v; custMsg=""; return render();
@@ -1040,6 +1042,11 @@ document.addEventListener("change", async ev=>{
     const {error}=await sb.from("bk_settings").update({cs_phones:arr,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else { await loadPublic(); render(); } return; }
   if(t.dataset.settext){ const {error}=await sb.from("bk_settings").update({[t.dataset.settext]:t.value.trim()||null,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
   if(t.dataset.set){ const {error}=await sb.from("bk_settings").update({[t.dataset.set]:t.value.trim()===""&&/^guard_(day|night|return)_/.test(t.dataset.set)?null:+t.value,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
+});
+document.addEventListener("change", async ev=>{
+  if(ev.target&&ev.target.id==="tglang"){ const sel=ev.target, v=sel.value; sel.disabled=true; const {error}=await sb.rpc("bk_admin_tg_set_lang",{p_lang:v}); sel.disabled=false;
+    const m=$("tglangmsg"); if(error){ if(m) m.textContent=errText(error); sel.value=tg&&tg.lang==="en"?"en":"zh"; return; }
+    if(tg) tg.lang=v; if(m) m.textContent=L("已保存，下一条通知开始用","Saved, used from the next alert")+(v==="en"?" English":" 中文"); }
 });
 document.addEventListener("submit", async ev=>{
   if(ev.target.id==="spf"){ ev.preventDefault(); const e=$("sperr"), svc=$("sp_service").value, name=$("sp_name").value.trim(), pickup=$("sp_pickup").value.trim(), hrs=Math.round(+$("sp_hours").value), g=Math.round(+$("sp_guards").value||0), d=$("sp_date").value, tm=$("sp_time").value;
