@@ -1,381 +1,1070 @@
 <!DOCTYPE html>
-<html lang="zh-Hans">
+<html lang="zh">
 <head>
 <meta charset="utf-8">
-<script>if(location.protocol==='http:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))location.replace('https://'+location.host+location.pathname+location.search+location.hash)</script>
+<script>/* On m14force.com, the guard app (and the old installed clock-in app) opens the clock-in pages at /staff/ */
+try{ if(/(^|\.)m14force\.com$/.test(location.hostname) && (/M14ForceApp/.test(navigator.userAgent) || (window.matchMedia && matchMedia("(display-mode: standalone)").matches))) location.replace("/staff/"); }catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>M14 Force 保镖打卡</title>
-<meta name="theme-color" content="#0e5f66">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="M14 Force">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap">
+<meta name="description" content="M14 Force Sdn Bhd: bodyguard and luxury MPV charter in Malaysia. Book online.">
+<meta name="theme-color" content="#0d0f12">
+<title>M14 Force 预订 · Booking</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* 布局：单列、手机优先；顶部身份条，下面按角色显示打卡 / 记录 / 结算 */
-:root{--bg:#f1f3f0;--card:#fff;--ink:#16222c;--mute:#5d6b74;--line:#d5dbd6;--acc:#0e5f66;--acc-ink:#fff;--on:#b86a00;--on-bg:#fff3dc;--bad:#a8322a;
---num:"Barlow Condensed","Noto Sans SC",sans-serif;--body:"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#10181d;--card:#19242b;--ink:#e6ecea;--mute:#9aa8ae;--line:#2c3a42;--acc:#4fb3b3;--acc-ink:#06201f;--on:#f0b24a;--on-bg:#3a2c10;--bad:#f08a80}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#10181d;--card:#19242b;--ink:#e6ecea;--mute:#9aa8ae;--line:#2c3a42;--acc:#4fb3b3;--acc-ink:#06201f;--on:#f0b24a;--on-bg:#3a2c10;--bad:#f08a80}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card)}
-.top h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.04em}
-.who{font-size:13px;color:var(--mute)}
-main{max-width:760px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
-.note{color:var(--mute);margin:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
-.card h2{margin:0;font-size:15px;font-weight:700}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
-.tabs button{flex:1;min-width:88px}
-button{font:inherit;font-weight:500;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 12px;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-button.pri,button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-button.sm{padding:5px 10px;font-size:13px}
-button.danger{color:var(--bad);border-color:var(--bad)}
-button.punch{font-size:20px;font-weight:700;padding:22px;border-radius:14px}
-button.punch.out{background:var(--on);border-color:var(--on);color:#fff}
-input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
-label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row>*{flex:1;min-width:120px}
-.row.tight>*{flex:0 1 auto;min-width:0}
-.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
-.tile small{color:var(--mute);display:block}
-.tile b{font:600 28px/1.1 var(--num);font-variant-numeric:tabular-nums}
+:root{--bg:#0d0f12;--bg2:#14181d;--card:#181d23;--card2:#1f252c;--line:#2b333c;--ink:#eef0f2;--mute:#9aa4ae;--gold:#c9a85c;--gold2:#e2c887;--gold-ink:#17130a;--ok:#5fbf8f;--warn:#e6a94a;--bad:#e0786c;
+--head:"Barlow Condensed","Noto Sans SC",sans-serif;--body:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;overflow-x:clip}
+a{color:var(--gold2)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+.banner{background:#3a2c10;color:#f3d28c;font-size:13px;text-align:center;padding:7px 12px}
+header{position:sticky;top:0;z-index:20;background:rgba(13,15,18,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:14px;height:60px}
+.brand{font-family:var(--head);font-weight:700;font-size:24px;letter-spacing:.14em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.brand b{color:var(--gold)}
+.brand small{display:block;font-size:10px;letter-spacing:.3em;color:var(--mute);font-weight:500;margin-top:-4px}
+nav{display:flex;gap:4px;margin-left:auto;align-items:center}
+nav button{background:none;border:0;color:var(--mute);padding:8px 10px;border-radius:9px;cursor:pointer;font-size:14px}
+nav button.on{color:var(--ink);background:var(--card2)}
+.lang{border:1px solid var(--line)!important;font-size:12px!important;padding:5px 9px!important}
+.hero{padding:40px 0 22px;background:radial-gradient(1200px 400px at 70% -100px,rgba(201,168,92,.18),transparent)}
+.hero h1{font-family:var(--head);font-size:44px;line-height:1.05;margin:0 0 10px}
+.hero h1 span{color:var(--gold)}
+.hero p{color:var(--mute);max-width:580px;margin:0}
+.steps{display:flex;gap:6px;margin:22px 0 16px;flex-wrap:wrap}
+.steps div{flex:1;min-width:110px;font-size:12px;color:var(--mute);border-top:3px solid var(--line);padding-top:6px}
+.steps div.on{color:var(--gold2);border-color:var(--gold)}.steps div.done{color:var(--ink);border-color:#7a6838}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.card h2{font-family:var(--head);font-size:24px;margin:0 0 14px}
+.card h3{font-size:15px;margin:18px 0 10px;color:var(--gold2);font-weight:500}
+.grid{display:grid;gap:12px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:680px){.g2,.g3{grid-template-columns:minmax(0,1fr)}.hero h1{font-size:34px}nav button{padding:7px 6px;font-size:13px}.brand{font-size:20px}}
+.opt{background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:0;cursor:pointer;text-align:left;width:100%;overflow:hidden;display:flex;flex-direction:column}
+.opt:hover{border-color:#57503c}.opt.sel{border-color:var(--gold);background:#231f15}.opt.dis{opacity:.45;cursor:not-allowed}
+.opt .in{padding:14px 16px 16px}
+.opt .t{font-weight:700;font-size:16px}.opt .s{color:var(--mute);font-size:13px;margin-top:3px}
+.opt .p{font-family:var(--head);font-size:22px;color:var(--gold2);margin-top:8px}.opt .p small{font-family:var(--body);font-size:12px;color:var(--mute)}
+.pics{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;aspect-ratio:16/10;background:#0f1216}
+.pics img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:start}
+.pics .pic{flex:0 0 100%;position:relative;scroll-snap-align:start}.pics .pic img{display:block}.illus{position:absolute;right:8px;bottom:8px;font-size:11px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.6);color:#e8e2d0}
+.ph{flex:0 0 100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;color:#7d756a;font-size:12px;background:repeating-linear-gradient(135deg,#161a1f 0 14px,#1a1f25 14px 28px)}
+.ph b{font-family:var(--head);font-size:20px;letter-spacing:.1em;color:#6d655a}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--line);margin-top:8px}
+.tag.ok{background:#1d3a2b;color:#9fe0bd}.tag.mem{background:#2b2440;color:#cdbaf5}
+.promo{border-color:#57503c;background:#1d1a12}.chk{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--mute)}.chk input{width:auto;margin-top:3px}
+.mytab td,.mytab th{padding:6px 8px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}.tag.no{background:#3d1f1c;color:#f2aaa2}.tag.test{background:#3a2c10;color:#f3d28c}
+label.f{display:block;font-size:13px;color:var(--mute);margin-bottom:5px}
+input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 12px;outline:none;font-size:16px}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--gold);color:var(--gold-ink);border:0;border-radius:11px;padding:12px 20px;font-weight:700;cursor:pointer;min-height:44px}
+.btn:hover{background:var(--gold2)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:9px;min-height:36px}
+.btn.bad{background:transparent;border:1px solid #6b3530;color:var(--bad)}.btn.ok{background:#2c6e4d;color:#fff}
+.actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.err{color:var(--bad);font-size:13px;margin-top:10px;min-height:1em}
+.note{color:var(--mute);font-size:13px}
+.sum{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;font-size:14px}.sum dt{color:var(--mute)}.sum dd{margin:0;overflow-wrap:anywhere}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.total b{font-family:var(--head);font-size:32px;color:var(--gold2)}
+.lines div{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
+.ref{font-family:var(--head);font-size:34px;letter-spacing:.08em;color:var(--gold2)}
+.st{display:inline-block;font-size:12px;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.st.paid{background:#3a2c10;color:#f3d28c}.st.confirmed{background:#1d3a2b;color:#9fe0bd}.st.done{background:#26303a;color:#b9c6d2}
+.st.receipt_uploaded{background:#1d2c3d;color:#a9cdf2}.st.cancelled,.st.expired{background:#3d1f1c;color:#f2aaa2}.st.pending_payment{background:#33243d;color:#d7b3f0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0 14px}
+.tabs button{background:var(--card);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:8px 14px;cursor:pointer}
+.tabs button.on{color:var(--gold-ink);background:var(--gold);border-color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--mute);font-weight:500;font-size:12px}
+.bk{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--card2)}
+.bk .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.bk .who{font-weight:700}
+.bk .meta{color:var(--mute);font-size:13px;margin-top:4px;overflow-wrap:anywhere}.bk .meta b{color:var(--ink);font-weight:500}
+.bk .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tl{position:relative;height:34px;background:var(--bg2);border-radius:8px;border:1px solid var(--line)}
+.tl .blk{position:absolute;top:3px;bottom:3px;border-radius:6px;background:#7a6838;color:#fff;font-size:11px;padding:2px 6px;overflow:hidden;white-space:nowrap}
+.tl .blk.confirmed{background:#2c6e4d}.tl .blk.paid{background:#8a6a1e}.tl .blk.pending_payment{background:#4b3561}.tl .blk.receipt_uploaded{background:#2b4a6b}.tl .blk.done{background:#3a4652}
+.tlrow,.tlhead{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:8px}
+.tlhead{font-size:11px;color:var(--mute)}.tlhead .hrs{display:flex;justify-content:space-between}
+@media(max-width:680px){.tlrow,.tlhead{grid-template-columns:90px minmax(0,1fr)}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:440px;width:100%;padding:22px}
+.pm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.pm button{background:var(--card2);border:1.5px solid var(--line);border-radius:10px;padding:12px 6px;cursor:pointer;font-size:13px}.pm button.sel{border-color:var(--gold)}
+footer{color:var(--mute);font-size:12px;padding:30px 0 40px;border-top:1px solid var(--line);margin-top:30px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpis div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpis b{display:block;font-family:var(--head);font-size:28px;color:var(--gold2)}.kpis span{font-size:12px;color:var(--mute)}
+@media(max-width:680px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:44px;height:44px;border-radius:10px;background:var(--card2);border:1px solid var(--line);cursor:pointer;font-size:18px}
+.stepper span{min-width:36px;text-align:center;font-weight:700;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{background:var(--card2);border:1.5px solid var(--line);border-radius:99px;padding:9px 14px;cursor:pointer;font-size:14px;min-height:40px}
+.chips button.sel{border-color:var(--gold);background:#231f15;color:var(--gold2)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs div{position:relative;width:96px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.bank{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}.bank b{font-size:17px}.bank img{width:180px;max-width:100%;border-radius:8px;margin-top:10px;background:#fff}
+.help{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}
+.help .row{margin-top:6px}.help a{display:inline-flex;align-items:center;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:9px;text-decoration:none}
+.thumbs button{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.7);border:0;color:#fff;border-radius:6px;font-size:11px;padding:1px 6px;cursor:pointer}
+.loading{padding:60px 0;text-align:center;color:var(--mute)}
 .scroll{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-th{font-weight:500;color:var(--mute);font-size:12px}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:12px;background:var(--on-bg);color:var(--on);font-weight:700}
-.list{display:flex;flex-direction:column}
-.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
-.item:last-child{border-bottom:0}
-.item .sub{font-size:12px;color:var(--mute)}
-.item>div:first-child{min-width:0;overflow-wrap:anywhere}
-.big{font:600 34px/1 var(--num);font-variant-numeric:tabular-nums}
-.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:12px;z-index:9}
-.sheet{background:var(--card);border-radius:14px;padding:16px;width:100%;max-width:460px;max-height:90%;overflow:auto;display:flex;flex-direction:column;gap:12px}
-.sheet h2{margin:0;font-size:16px}
-.checks{display:flex;flex-wrap:wrap;gap:6px 14px}
-.checks label{flex-direction:row;align-items:center;color:var(--ink);font-size:14px}
-.checks input{width:auto}
-.err{color:var(--bad);font-size:13px;margin:0}
-.face{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none!important;min-width:0!important}
-.who2{display:flex;align-items:center;gap:10px;min-width:0}
-.printonly{display:none}
-@media print{header,.noprint,#pw-btn{display:none!important}.printonly{display:block}body{background:#fff}.card{break-inside:avoid;box-shadow:none}}
-.pill.off{opacity:.55}
-[hidden]{display:none!important}
+.otbox{margin-top:8px;padding:8px 10px;border:1px dashed var(--line,#333);border-radius:10px}
 </style>
 </head>
 <body>
-<header class="top"><div><div class="who" style="font-weight:700;letter-spacing:.06em">M14 FORCE SDN BHD</div><h1 id="ttl">保镖打卡</h1></div><div class="row tight"><span class="who" id="who"></span><button class="sm" id="out" type="button" hidden>登出</button><select id="lang" aria-label="语言 / Bahasa / Language" style="width:auto;min-height:36px;padding:4px 8px;font-size:14px"><option value="zh">中文</option><option value="ms">Melayu</option><option value="en">English</option></select></div></header>
-<main id="app"><p class="note" id="boot">正在连接数据…</p></main>
+<div class="banner" id="banner"></div>
+<header><div class="wrap hbar">
+  <a class="brand" href="#" id="home">M14 <b>FORCE</b><small>SDN BHD</small></a>
+  <nav>
+    <button data-v="book"></button>
+    <button data-v="mine"></button>
+    <button data-v="admin"></button>
+    <button class="lang" id="langbtn"></button>
+  </nav>
+</div></header>
+<main id="app"><div class="loading">Loading…</div></main>
+<div id="modal"></div>
+<footer><div class="wrap" id="foot"></div></footer>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SB_URL='https://ufxpywbhtrxscfagvzdy.supabase.co',SB_KEY='sb_publishable_1jAAcTMb6RypXwYHUVJeKQ_PHmdfbRX';
-const EN={"规定上班时间（可留空）": "Scheduled start time (optional)", "规定上班时间：": "Scheduled start: ", "迟到 ": "Late ", "位置可疑": "Suspicious location", "：距上一个位置 ": ": ", "，只隔 ": " from the previous location, only ", " 分钟": " min", "上班": "clock-in", "下班": "clock-out", "正在定位…": "Getting your location…", "请允许使用定位，才能打卡。": "Allow location access to clock in.", "这个浏览器无法定位，不能打卡。": "This browser cannot get a location, so you cannot clock in.", "无法取得定位，请到空旷的地方再试一次。": "Could not get your location. Move to an open area and try again.", "上班位置": "Clock-in location", "下班位置": "Clock-out location", "打卡时会记录你当时的位置，公司可以看到。": "Your location is recorded when you clock in and out. The company can see it.", "出坡地点（去哪里）": "Outstation location (where to)", "请填写出坡地点。": "Enter where the outstation trip is.", "地点：": "Location: ", "出坡地点 / 备注": "Outstation location / remark", "档案照片": "Profile picture", "照片": "Photo", "关闭": "Close", "拍照并打卡": "Take photo and confirm", "请对着相机拍一张照片，公司会看到这张照片。": "Take a photo of yourself. The company will see this photo.", "相机还没准备好，请稍等。": "The camera is not ready yet. Wait a moment.", "这个浏览器无法打开相机，不能打卡。": "This browser cannot open the camera, so you cannot clock in.", "请允许使用相机，才能打卡。": "Allow camera access to clock in.", "照片读取失败。": "Could not load the photo.", "一口价（总额）": "Lump sum", "一口价总额（RM）": "Lump-sum amount (RM)", "（一口价）": " (lump sum)", "一口价": "Lump sum", "/月 · 每位保镖，按出勤天数": "/month per guard, by days attended", "出勤 ": "attended ", "（已离职）": " (left)", "每位保镖固定月费": "Fixed monthly fee per guard", "按工时收费": "Hourly", "每位保镖每月收（RM）": "Monthly fee per guard (RM)", "向顾客收费方式": "How the client is billed", "/月 · 每位保镖": "/month per guard", "固定收费": "Fixed charges", " 周": " ", "月份": "Month", "（已删除）": "(removed)", "（未指定任务）": "(no job set)", "结算": "Payroll", "打卡记录": "Time records", "人员与任务": "People & jobs", "应向顾客收取": "Billable to clients", "差额": "Difference", "总工时": "Total hours", " 小时": " h", "现在在岗": "On duty now", " 上班": " clock-in", "在岗": "On duty", "目前没有人在岗。": "Nobody is on duty right now.", "工时": "Hours", "金额": "Amount", "这个月还没有已下班的打卡记录。": "No completed shifts this month yet.", "按顾客（应收）": "By client (billable)", "顾客": "Client", "未指定顾客": "No client set", "按保镖（全职月薪）": "By guard (full-time salary)", "保镖": "Guard", "出勤天数": "Days worked", "加班": "Overtime", "月薪": "Salary", "加班费": "OT pay", "应付": "Payable", "还没有添加保镖。": "No guards added yet.", "补录一条打卡": "Add a shift manually", "　": "  ", " 小时　": " h  ", "未下班": "not clocked out", "修改": "Edit ", "这个月没有打卡记录。": "No shifts this month.", "添加": "Add ", "月薪 ": "Salary ", "还没有添加。": "None added yet.", "任务与收费": "Jobs & billing", "顾客：": "Client: ", "未指定": "Not set", "　保镖：": "  Guards: ", "、": ", ", "未安排": "none assigned", "向顾客收 ": "Client rate ", "/小时": "/h", "先添加任务并安排保镖，保镖才能打卡。": "Add a job and assign guards to it first, then they can clock in.", "显示名称": "Display name", "固定月薪（RM）": "Fixed monthly salary (RM)", "每日标准工时": "Standard hours per day", "加班时薪（RM/小时）": "Overtime rate (RM/h)", "删除": "Delete", "取消": "Cancel", "请填写名称。": "Enter a name.", "保存": "Save", "修改任务": "Edit job", "添加任务": "Add job", "任务名称（地点或项目）": "Job name (site or project)", "安排的保镖": "Assigned guards", "请先添加保镖": "Add guards first", "向顾客收（RM/小时）": "Client rate (RM/h)", "请填写任务名称。": "Enter a job name.", "修改打卡记录": "Edit shift", "补录打卡": "Add shift", "任务": "Job", "上班时间": "Clock-in time", "下班时间（未下班可留空）": "Clock-out time (leave empty if still on duty)", "删除失败，请再试一次。": "Could not delete. Try again.", "请先添加保镖和任务。": "Add a guard and a job first.", "请填写上班时间。": "Enter the clock-in time.", "下班时间要晚于上班时间。": "Clock-out must be later than clock-in.", "保存失败，请再试一次。": "Could not save. Try again.", " 小时 ": " h ", " 分": " min", "下班打卡": "Clock out", "公司还没有给你安排任务，安排后这里会出现打卡按钮。": "The company has not assigned you a job yet. The clock-in button appears here once it does.", "上班打卡": "Clock in", "本月出勤 ": "This month: ", " 天　": " days, ", "这个月还没有打卡记录。": "No shifts this month yet.", "公司可以查看和更正所有打卡记录；顾客只能看到自己任务的记录。": "The company can see and correct all shifts; clients only see shifts for their own jobs.", "目前没有保镖在岗。": "No guard is on duty right now.", "本月工时": "Hours this month", "本月费用": "Charges this month", "暂时连接不上数据，请稍后再打开。": "Cannot reach the data right now. Try again later.", "公司管理": "Company admin", "保镖打卡": "Guard Time Clock", "正在连接数据…": "Connecting…", "应付保镖（月薪＋加班＋出坡）": "Guard pay (salary + OT + outstation)", "出坡天数": "Outstation days", "出坡津贴": "Outstation pay", "出坡津贴（RM/天）": "Outstation allowance (RM/day)", "出坡（不算加班，按天给津贴）": "Outstation (no overtime; daily allowance instead)", "出坡": "Outstation", "保镖按月算（已离职的保镖，月薪按出勤天数 ÷ 当月天数计算）：应付 = 固定月薪 + 加班工时 × 加班时薪 + 出坡天数 × 出坡津贴。当天总工时超过每日标准工时的部分算加班；出坡当天不算加班，按天给出坡津贴。休息日和公共假期上班只算工时，当天不另算加班和出坡津贴：休息日按正常时薪，公共假期按双倍时薪（时薪即保镖的加班时薪）。向顾客收的金额：固定月费的任务 = 每位保镖月费 × 出勤天数 ÷ 当月天数；一口价的任务 = 当月有出勤就收总额；按工时的任务 = 工时 × 收费时薪。工时只计算已下班的记录。": "Guards are paid monthly (for a removed guard, salary is days attended ÷ days in the month): payable = fixed salary + overtime hours × overtime rate + outstation days × outstation allowance. Hours in a day beyond the standard daily hours count as overtime; outstation days earn no overtime and get the daily allowance instead. Rest days and public holidays are paid on hours only, with no separate overtime or outstation allowance that day: rest days at the normal hourly rate, public holidays at double (the hourly rate is the guard’s overtime rate). Client billing: fixed-fee jobs = monthly fee per guard × days attended ÷ days in the month; lump-sum jobs = the full amount in any month with attendance; hourly jobs = hours × the hourly rate. Hours count completed shifts only.", "每天工时": "Hours per day", "日期": "Date", "每次打卡": "Each shift", "选择保镖": "Choose guard", "合计": "Total", " 天": " days", "手机号码": "Phone number", "密码": "Password", "登录": "Sign in", "登出": "Sign out", "刷新": "Refresh", "首次设置：建立公司管理员账号": "First-time setup: create the company admin account", "管理员姓名": "Admin name", "建立管理员账号": "Create admin account", "手机号码或密码不对。": "Wrong phone number or password.", "请填写正确的手机号码。": "Enter a valid phone number.", "密码至少 6 位。": "Password must be at least 6 characters.", "登录密码（至少 6 位）": "Sign-in password (at least 6 characters)", "重设密码（留空则不改）": "Reset password (leave empty to keep)", "手机 ": "Phone ", "这个手机号码已经有账号了。": "This phone number already has an account.", "操作失败，请再试一次。": "That did not work. Try again.", "保镖和顾客用手机号码和公司设定的密码登录。保镖只看到自己的打卡，顾客只看到自己任务的记录。": "Guards and clients sign in with their phone number and the password the company sets. Guards see only their own shifts; clients see only records for their own jobs.", "正在登录…": "Signing in…", "无法连接服务器，请检查网络后再试。": "Cannot reach the server. Check your connection and try again.", "这个账号还没有开通，请联系公司。": "This account is not set up yet. Contact the company.", "安装到手机：在浏览器菜单里选“添加到主屏幕”。": "Install on your phone: choose “Add to Home Screen” in the browser menu.", "打卡没有保存成功，请再试一次。": "The clock-in was not saved. Try again.", "正在处理…": "Working…", "重试": "Retry", "这个系统还没有设置好，请联系管理员。": "This system is not configured yet. Contact the administrator.", "这里只显示您自己任务的记录。": "Only records for your own jobs are shown here.", "休息日上班（只算工时，正常时薪）": "Rest-day work (hours only, normal hourly rate)", "公共假期上班（只算工时，双倍时薪）": "Public holiday work (hours only, double hourly rate)", "休息日": "Rest day", "公共假期 ×2": "Public holiday ×2", "休息日工时": "Rest-day hours", "休息日工资": "Rest-day pay", "公共假期工时": "Holiday hours", "公共假期双倍": "Holiday pay (2×)", "待命": "Standby", "待命（没有跟老板外出）": "Standby (not going out with the boss)", "加班/休息日/假期": "OT / rest / holiday", "加班、休息日与公共假期费用": "Overtime, rest-day and holiday charges", "顾客账单 = 任务收费 + 保镖在该任务的加班费、休息日和公共假期工资（一天的金额按当天各任务的工时比例分摊；出坡津贴不计入）。": "Client bill = the job’s fee + the guard’s overtime, rest-day and public holiday pay on that job (a day’s amount is split across that day’s jobs by hours; the outstation allowance is not included).", "保镖的加班费、休息日和公共假期工资（按您任务的工时计算）。": "The guards’ overtime, rest-day and public holiday pay for the hours worked on your jobs.", "安排的保镖（每位保镖只能跟一位顾客）": "Assigned guards (each guard can have one client only)", "（已跟：": " (with: ", "）": ")", "这位保镖已经安排给另一位顾客。": "This guard is already assigned to another client.", "查看": "View", "迟到次数": "Times late", "任务收费": "Job fee", "个人资料：": "Individual record: ", "点保镖或顾客的名字，可以单独查看这个人的全部记录。": "Tap a guard’s or client’s name to see that person’s full record on its own.", "检测到虚拟定位（Fake GPS），不能打卡。请关掉虚拟定位的 App 再试。": "A fake GPS app was detected, so you cannot clock in. Turn it off and try again.", "职位": "Job position", "职位（例如：保镖、司机、队长）": "Job position (for example Bodyguard, Driver, Team Leader)", "职位：": "Position: ", "司机": "Driver", "队长": "Team Leader", "保镖：": "Bodyguards: ", "先添加保镖，再添加顾客并勾选他的保镖，保镖才能打卡。": "Add the bodyguards first, then add a client and tick their bodyguards. After that the bodyguards can clock in.", "请先添加保镖和顾客。": "Add a bodyguard and a client first.", "公司还没有给你安排顾客，安排后这里会出现打卡按钮。": "The company has not assigned you to a client yet. The clock-in button will appear here once it does.", "这位顾客的保镖（每位保镖只能跟一位顾客）": "This client’s bodyguards (each bodyguard can have one client only)", "每位保镖每天的工时": "Hours per bodyguard, day by day", "这个月还没有已下班的记录。": "No completed shifts this month yet.", "未下班的记录不计入工时。": "Shifts that are still open are not counted.", "顾客画面": "Client view", "这是顾客登录后看到的画面：": "This is what the client sees after signing in: ", "返回管理页面": "Back to admin", "修改我的密码": "Change my password", "现在的密码": "Current password", "新密码（至少 6 位）": "New password (at least 6 characters)", "再输入一次新密码": "New password again", "两次输入的新密码不一样。": "The two new passwords do not match.", "现在的密码不对。": "The current password is wrong.", "密码已经改好。下次登录请用新密码。": "Your password has been changed. Use the new one next time you sign in.", "未安排顾客的保镖": "Bodyguards with no client", "应付保镖": "Payable to bodyguards", "薪资：一位顾客一张表": "Payroll: one table per client", "用 WhatsApp 发账单": "Send bill by WhatsApp", "打印 / 存成 PDF": "Print / save as PDF", "账单": "Statement", "截至今天": "up to today", "应付总额": "Total due", "明细请登录查看：": "See the details at: ", "这位顾客没有手机号码。": "This client has no phone number.", "不在岗": "Off duty", "不在岗：": "Off duty: ", "保镖状态": "Bodyguard status", "人在岗": "on duty", "您的保镖": "Your bodyguards", "公司还没有为您安排保镖。": "No bodyguard has been assigned to you yet.", "服务天数": "Days of service", "查看费用明细": "Show charge details", "收起明细": "Hide details", "服务记录": "Service record", "查看每一次服务记录": "Show every shift", "这个月没有服务记录。": "No service records this month.", "本月服务": "This month’s service", "开始": "since"};
-const MS={"规定上班时间（可留空）": "Waktu mula kerja ditetapkan (pilihan)", "规定上班时间：": "Waktu mula ditetapkan: ", "迟到 ": "Lewat ", "位置可疑": "Lokasi mencurigakan", "：距上一个位置 ": ": ", "，只隔 ": " dari lokasi sebelumnya, hanya ", " 分钟": " min", "上班": "masuk kerja", "下班": "keluar kerja", "正在定位…": "Mendapatkan lokasi anda…", "请允许使用定位，才能打卡。": "Benarkan akses lokasi untuk merekod kehadiran.", "这个浏览器无法定位，不能打卡。": "Pelayar ini tidak dapat mengesan lokasi, jadi anda tidak boleh merekod kehadiran.", "无法取得定位，请到空旷的地方再试一次。": "Lokasi tidak dapat dikesan. Pergi ke kawasan lapang dan cuba lagi.", "上班位置": "Lokasi masuk kerja", "下班位置": "Lokasi keluar kerja", "打卡时会记录你当时的位置，公司可以看到。": "Lokasi anda direkodkan semasa masuk dan keluar kerja. Syarikat boleh melihatnya.", "出坡地点（去哪里）": "Lokasi outstation (ke mana)", "请填写出坡地点。": "Isikan lokasi outstation.", "地点：": "Lokasi: ", "出坡地点 / 备注": "Lokasi outstation / catatan", "档案照片": "Gambar profil", "照片": "Gambar", "关闭": "Tutup", "拍照并打卡": "Ambil gambar dan sahkan", "请对着相机拍一张照片，公司会看到这张照片。": "Ambil gambar diri anda. Syarikat akan melihat gambar ini.", "相机还没准备好，请稍等。": "Kamera belum sedia. Tunggu sebentar.", "这个浏览器无法打开相机，不能打卡。": "Pelayar ini tidak dapat membuka kamera, jadi anda tidak boleh merekod kehadiran.", "请允许使用相机，才能打卡。": "Benarkan akses kamera untuk merekod kehadiran.", "照片读取失败。": "Gambar tidak dapat dimuatkan.", "一口价（总额）": "Harga sekali gus", "一口价总额（RM）": "Jumlah harga sekali gus (RM)", "（一口价）": " (sekali gus)", "一口价": "Harga sekali gus", "/月 · 每位保镖，按出勤天数": "/bulan setiap pengawal, ikut hari hadir", "出勤 ": "hadir ", "（已离职）": " (berhenti)", "每位保镖固定月费": "Yuran bulanan tetap setiap pengawal", "按工时收费": "Ikut jam", "每位保镖每月收（RM）": "Yuran bulanan setiap pengawal (RM)", "向顾客收费方式": "Cara pelanggan dicaj", "/月 · 每位保镖": "/bulan setiap pengawal", "固定收费": "Caj tetap", " 周": " ", "月份": "Bulan", "（已删除）": "(dipadam)", "（未指定任务）": "(tiada tugasan)", "结算": "Kiraan gaji", "打卡记录": "Rekod kehadiran", "人员与任务": "Kakitangan & tugasan", "应向顾客收取": "Caj kepada pelanggan", "差额": "Beza", "总工时": "Jumlah jam", " 小时": " jam", "现在在岗": "Sedang bertugas", " 上班": " masuk kerja", "在岗": "Bertugas", "目前没有人在岗。": "Tiada sesiapa yang bertugas sekarang.", "工时": "Jam", "金额": "Amaun", "这个月还没有已下班的打卡记录。": "Belum ada rekod yang lengkap bulan ini.", "按顾客（应收）": "Ikut pelanggan (caj)", "顾客": "Pelanggan", "未指定顾客": "Pelanggan belum ditetapkan", "按保镖（全职月薪）": "Ikut pengawal (gaji bulanan sepenuh masa)", "保镖": "Pengawal", "出勤天数": "Hari bekerja", "加班": "Kerja lebih masa", "月薪": "Gaji", "加班费": "Bayaran OT", "应付": "Perlu dibayar", "还没有添加保镖。": "Belum ada pengawal ditambah.", "补录一条打卡": "Tambah rekod secara manual", "　": "  ", " 小时　": " jam  ", "未下班": "belum keluar kerja", "修改": "Ubah ", "这个月没有打卡记录。": "Tiada rekod bulan ini.", "添加": "Tambah ", "月薪 ": "Gaji ", "还没有添加。": "Belum ada yang ditambah.", "任务与收费": "Tugasan & caj", "顾客：": "Pelanggan: ", "未指定": "Belum ditetapkan", "　保镖：": "  Pengawal: ", "、": ", ", "未安排": "tiada", "向顾客收 ": "Kadar pelanggan ", "/小时": "/jam", "先添加任务并安排保镖，保镖才能打卡。": "Tambah tugasan dan tetapkan pengawal dahulu, barulah mereka boleh merekod kehadiran.", "显示名称": "Nama paparan", "固定月薪（RM）": "Gaji bulanan tetap (RM)", "每日标准工时": "Jam kerja biasa sehari", "加班时薪（RM/小时）": "Kadar OT (RM/jam)", "删除": "Padam", "取消": "Batal", "请填写名称。": "Isikan nama.", "保存": "Simpan", "修改任务": "Ubah tugasan", "添加任务": "Tambah tugasan", "任务名称（地点或项目）": "Nama tugasan (lokasi atau projek)", "安排的保镖": "Pengawal yang ditugaskan", "请先添加保镖": "Tambah pengawal dahulu", "向顾客收（RM/小时）": "Kadar pelanggan (RM/jam)", "请填写任务名称。": "Isikan nama tugasan.", "修改打卡记录": "Ubah rekod", "补录打卡": "Tambah rekod", "任务": "Tugasan", "上班时间": "Waktu masuk kerja", "下班时间（未下班可留空）": "Waktu keluar kerja (kosongkan jika masih bertugas)", "删除失败，请再试一次。": "Tidak dapat dipadam. Cuba lagi.", "请先添加保镖和任务。": "Tambah pengawal dan tugasan dahulu.", "请填写上班时间。": "Isikan waktu masuk kerja.", "下班时间要晚于上班时间。": "Waktu keluar mesti lebih lewat daripada waktu masuk.", "保存失败，请再试一次。": "Tidak dapat disimpan. Cuba lagi.", " 小时 ": " jam ", " 分": " min", "下班打卡": "Keluar kerja", "公司还没有给你安排任务，安排后这里会出现打卡按钮。": "Syarikat belum menetapkan tugasan untuk anda. Butang masuk kerja akan muncul di sini selepas ditetapkan.", "上班打卡": "Masuk kerja", "本月出勤 ": "Bulan ini: ", " 天　": " hari, ", "这个月还没有打卡记录。": "Belum ada rekod bulan ini.", "公司可以查看和更正所有打卡记录；顾客只能看到自己任务的记录。": "Syarikat boleh melihat dan membetulkan semua rekod; pelanggan hanya melihat rekod tugasan mereka sendiri.", "目前没有保镖在岗。": "Tiada pengawal yang bertugas sekarang.", "本月工时": "Jam bulan ini", "本月费用": "Caj bulan ini", "暂时连接不上数据，请稍后再打开。": "Data tidak dapat dicapai sekarang. Cuba lagi kemudian.", "公司管理": "Pentadbir syarikat", "保镖打卡": "Rekod Kehadiran Pengawal", "正在连接数据…": "Menyambung…", "应付保镖（月薪＋加班＋出坡）": "Bayaran pengawal (gaji + OT + outstation)", "出坡天数": "Hari outstation", "出坡津贴": "Bayaran outstation", "出坡津贴（RM/天）": "Elaun outstation (RM/hari)", "出坡（不算加班，按天给津贴）": "Outstation (tiada OT; elaun harian sebagai ganti)", "出坡": "Outstation", "保镖按月算（已离职的保镖，月薪按出勤天数 ÷ 当月天数计算）：应付 = 固定月薪 + 加班工时 × 加班时薪 + 出坡天数 × 出坡津贴。当天总工时超过每日标准工时的部分算加班；出坡当天不算加班，按天给出坡津贴。休息日和公共假期上班只算工时，当天不另算加班和出坡津贴：休息日按正常时薪，公共假期按双倍时薪（时薪即保镖的加班时薪）。向顾客收的金额：固定月费的任务 = 每位保镖月费 × 出勤天数 ÷ 当月天数；一口价的任务 = 当月有出勤就收总额；按工时的任务 = 工时 × 收费时薪。工时只计算已下班的记录。": "Pengawal dibayar bulanan (bagi pengawal yang telah berhenti, gaji = hari hadir ÷ bilangan hari dalam bulan): perlu dibayar = gaji tetap + jam OT × kadar OT + hari outstation × elaun outstation. Jam dalam sehari yang melebihi jam kerja biasa dikira sebagai OT; hari outstation tiada OT dan mendapat elaun harian. Hari rehat dan cuti umum dibayar ikut jam sahaja, tanpa OT berasingan atau elaun outstation pada hari itu: hari rehat pada kadar sejam biasa, cuti umum pada dua kali ganda (kadar sejam ialah kadar OT pengawal). Caj pelanggan: tugasan yuran tetap = yuran bulanan setiap pengawal × hari hadir ÷ bilangan hari dalam bulan; tugasan harga sekali gus = jumlah penuh pada mana-mana bulan yang ada kehadiran; tugasan ikut jam = jam × kadar sejam. Jam hanya mengira rekod yang lengkap.", "每天工时": "Jam sehari", "日期": "Tarikh", "每次打卡": "Setiap rekod", "选择保镖": "Pilih pengawal", "合计": "Jumlah", " 天": " hari", "手机号码": "Nombor telefon", "密码": "Kata laluan", "登录": "Log masuk", "登出": "Log keluar", "刷新": "Muat semula", "首次设置：建立公司管理员账号": "Persediaan kali pertama: cipta akaun pentadbir syarikat", "管理员姓名": "Nama pentadbir", "建立管理员账号": "Cipta akaun pentadbir", "手机号码或密码不对。": "Nombor telefon atau kata laluan salah.", "请填写正确的手机号码。": "Isikan nombor telefon yang betul.", "密码至少 6 位。": "Kata laluan mestilah sekurang-kurangnya 6 aksara.", "登录密码（至少 6 位）": "Kata laluan log masuk (sekurang-kurangnya 6 aksara)", "重设密码（留空则不改）": "Tetapkan semula kata laluan (kosongkan jika tidak mahu ubah)", "手机 ": "Telefon ", "这个手机号码已经有账号了。": "Nombor telefon ini sudah mempunyai akaun.", "操作失败，请再试一次。": "Tidak berjaya. Cuba lagi.", "保镖和顾客用手机号码和公司设定的密码登录。保镖只看到自己的打卡，顾客只看到自己任务的记录。": "Pengawal dan pelanggan log masuk dengan nombor telefon dan kata laluan yang ditetapkan oleh syarikat. Pengawal hanya melihat rekod sendiri; pelanggan hanya melihat rekod tugasan mereka sendiri.", "正在登录…": "Sedang log masuk…", "无法连接服务器，请检查网络后再试。": "Tidak dapat menghubungi pelayan. Semak sambungan anda dan cuba lagi.", "这个账号还没有开通，请联系公司。": "Akaun ini belum disediakan. Hubungi syarikat.", "安装到手机：在浏览器菜单里选“添加到主屏幕”。": "Pasang pada telefon: pilih “Tambah ke Skrin Utama” dalam menu pelayar.", "打卡没有保存成功，请再试一次。": "Rekod tidak disimpan. Cuba lagi.", "正在处理…": "Sedang diproses…", "重试": "Cuba lagi", "这个系统还没有设置好，请联系管理员。": "Sistem ini belum disediakan. Hubungi pentadbir.", "这里只显示您自己任务的记录。": "Hanya rekod tugasan anda sendiri dipaparkan di sini.", "休息日上班（只算工时，正常时薪）": "Kerja hari rehat (jam sahaja, kadar sejam biasa)", "公共假期上班（只算工时，双倍时薪）": "Kerja cuti umum (jam sahaja, kadar sejam dua kali ganda)", "休息日": "Hari rehat", "公共假期 ×2": "Cuti umum ×2", "休息日工时": "Jam hari rehat", "休息日工资": "Bayaran hari rehat", "公共假期工时": "Jam cuti umum", "公共假期双倍": "Bayaran cuti umum (2×)", "待命": "Standby", "待命（没有跟老板外出）": "Standby (tidak keluar bersama bos)", "加班/休息日/假期": "OT / rehat / cuti", "加班、休息日与公共假期费用": "Caj OT, hari rehat dan cuti umum", "顾客账单 = 任务收费 + 保镖在该任务的加班费、休息日和公共假期工资（一天的金额按当天各任务的工时比例分摊；出坡津贴不计入）。": "Bil pelanggan = caj tugasan + bayaran OT, hari rehat dan cuti umum pengawal bagi tugasan itu (amaun sehari dibahagi antara tugasan hari itu mengikut jam; elaun outstation tidak termasuk).", "保镖的加班费、休息日和公共假期工资（按您任务的工时计算）。": "Bayaran OT, hari rehat dan cuti umum pengawal bagi jam bekerja pada tugasan anda.", "安排的保镖（每位保镖只能跟一位顾客）": "Pengawal yang ditugaskan (setiap pengawal hanya untuk seorang pelanggan)", "（已跟：": " (bersama: ", "）": ")", "这位保镖已经安排给另一位顾客。": "Pengawal ini sudah ditugaskan kepada pelanggan lain.", "查看": "Lihat", "迟到次数": "Bilangan lewat", "任务收费": "Caj tugasan", "个人资料：": "Rekod individu: ", "点保镖或顾客的名字，可以单独查看这个人的全部记录。": "Tekan nama pengawal atau pelanggan untuk melihat rekod penuh orang itu sahaja.", "检测到虚拟定位（Fake GPS），不能打卡。请关掉虚拟定位的 App 再试。": "Aplikasi GPS palsu dikesan, jadi anda tidak boleh merekod kehadiran. Matikan aplikasi itu dan cuba lagi.", "职位": "Jawatan", "职位（例如：保镖、司机、队长）": "Jawatan (contohnya Pengawal Peribadi, Pemandu, Ketua Pasukan)", "职位：": "Jawatan: ", "司机": "Pemandu", "队长": "Ketua Pasukan", "保镖：": "Pengawal: ", "先添加保镖，再添加顾客并勾选他的保镖，保镖才能打卡。": "Tambah pengawal dahulu, kemudian tambah pelanggan dan tandakan pengawalnya. Selepas itu pengawal boleh merekod kehadiran.", "请先添加保镖和顾客。": "Tambah pengawal dan pelanggan dahulu.", "公司还没有给你安排顾客，安排后这里会出现打卡按钮。": "Syarikat belum menugaskan anda kepada pelanggan. Butang masuk kerja akan muncul di sini selepas ditugaskan.", "这位顾客的保镖（每位保镖只能跟一位顾客）": "Pengawal pelanggan ini (setiap pengawal hanya untuk seorang pelanggan)", "每位保镖每天的工时": "Jam setiap pengawal, hari demi hari", "这个月还没有已下班的记录。": "Belum ada rekod yang lengkap bulan ini.", "未下班的记录不计入工时。": "Rekod yang belum keluar kerja tidak dikira.", "顾客画面": "Paparan pelanggan", "这是顾客登录后看到的画面：": "Inilah yang dilihat oleh pelanggan selepas log masuk: ", "返回管理页面": "Kembali ke pentadbir", "修改我的密码": "Tukar kata laluan saya", "现在的密码": "Kata laluan sekarang", "新密码（至少 6 位）": "Kata laluan baharu (sekurang-kurangnya 6 aksara)", "再输入一次新密码": "Kata laluan baharu sekali lagi", "两次输入的新密码不一样。": "Dua kata laluan baharu itu tidak sama.", "现在的密码不对。": "Kata laluan sekarang salah.", "密码已经改好。下次登录请用新密码。": "Kata laluan anda telah ditukar. Gunakan yang baharu apabila log masuk lain kali.", "未安排顾客的保镖": "Pengawal tanpa pelanggan", "应付保镖": "Perlu dibayar kepada pengawal", "薪资：一位顾客一张表": "Gaji: satu jadual bagi setiap pelanggan", "用 WhatsApp 发账单": "Hantar bil melalui WhatsApp", "打印 / 存成 PDF": "Cetak / simpan sebagai PDF", "账单": "Penyata", "截至今天": "setakat hari ini", "应付总额": "Jumlah perlu dibayar", "明细请登录查看：": "Lihat butiran di: ", "这位顾客没有手机号码。": "Pelanggan ini tiada nombor telefon.", "不在岗": "Tidak bertugas", "不在岗：": "Tidak bertugas: ", "保镖状态": "Status pengawal", "人在岗": "sedang bertugas", "您的保镖": "Pengawal anda", "公司还没有为您安排保镖。": "Belum ada pengawal ditugaskan kepada anda.", "服务天数": "Hari perkhidmatan", "查看费用明细": "Lihat butiran caj", "收起明细": "Sembunyikan butiran", "服务记录": "Rekod perkhidmatan", "查看每一次服务记录": "Lihat setiap rekod", "这个月没有服务记录。": "Tiada rekod perkhidmatan bulan ini.", "本月服务": "Perkhidmatan bulan ini", "开始": "sejak"};
-let L='zh';try{const nl=(navigator.language||'zh').toLowerCase();L=localStorage.getItem('lang')||(nl.startsWith('zh')?'zh':/^(ms|id)/.test(nl)?'ms':'en')}catch(e){}if(!['zh','ms','en'].includes(L))L='zh';
-const t=s=>{const d=L==='en'?EN:L==='ms'?MS:null;return d&&d[s]!==undefined?d[s]:s};
-const $=s=>document.querySelector(s);
-function el(tag,props,...kids){const n=document.createElement(tag);let val;
-  if(props)for(const k in props){const v=props[k];if(v==null||v===false)continue;
-    if(k==='class')n.className=v;else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);
-    else if(k==='value')val=v;else if(k==='checked')n.checked=true;else n.setAttribute(k,v===true?'':v);}
-  for(const c of kids.flat(3)){if(c==null||c===false)continue;n.append(c.nodeType?c:document.createTextNode(String(c)));}
-  if(val!==undefined)n.value=val;return n;}
-const pad=n=>String(n).padStart(2,'0');
-const ym=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
-const WK='日一二三四五六',WKE=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const fmtD=t=>{const d=new Date(t);return pad(d.getMonth()+1)+'-'+pad(d.getDate())+(L==='en'?' '+WKE[d.getDay()]:L==='ms'?' '+['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'][d.getDay()]:' 周'+WK[d.getDay()])};
-const fmtT=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
-const toLocal=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+fmtT(t)};
-const hrs=s=>s.out&&s.out>s.in?(s.out-s.in)/36e5:0;
-const fh=h=>h.toFixed(2);
-const rm=v=>'RM '+v.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
-const rid=p=>p+Math.random().toString(36).slice(2,10);
-const S={av:{},month:ym(Date.now()),tab:'sum',roster:{people:{},jobs:{}},logs:{},my:[],ready:false,view:'boot'};
-const app=$('#app');
-const sb=window.supabase&&SB_URL.startsWith('http')?supabase.createClient(SB_URL,SB_KEY):null;
-function chrome(){document.documentElement.lang=L==='en'?'en':L==='ms'?'ms':'zh-Hans';$('#ttl').textContent=t('保镖打卡');$('#lang').value=L;
-  $('#who').textContent=S.view==='app'?(S.isAdmin?t('公司管理'):(S.whoName||'')):'';$('#out').textContent=t('登出');$('#out').hidden=S.view!=='app';if($('#boot'))$('#boot').textContent=t('正在连接数据…')}
-$('#lang').addEventListener('change',e=>{L=['zh','ms','en'].includes(e.target.value)?e.target.value:'zh';try{localStorage.setItem('lang',L)}catch(e){}chrome();render()});
-$('#out').addEventListener('click',async()=>{try{await sb.auth.signOut()}catch(e){}start()});chrome();
-function overlay(title,build){const ov=el('div',{class:'ov'});const close=()=>ov.remove();
-  const sheet=el('div',{class:'sheet',role:'dialog','aria-label':title},el('h2',null,title));
-  const ap=sheet.append.bind(sheet);sheet.append=(...k)=>ap(...k.filter(x=>x!==false&&x!=null));build(sheet,close);ov.append(sheet);ov.addEventListener('click',e=>{if(e.target===ov)close()});document.body.append(ov);}
-function monthPicker(){return el('label',null,t('月份'),el('input',{type:'month',id:'month',value:S.month,onchange:async e=>{if(e.target.value){S.month=e.target.value;await refresh()}}}))}
-const normPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='6'+d;return d.length>=9&&d.length<=15?d:null};
-const mail=p=>p+'@m14force.app';
-const ms=v=>v?Date.parse(v):null;
-function range(){const[y,m]=S.month.split('-').map(Number);return[new Date(y,m-1,1).toISOString(),new Date(y,m,1).toISOString()]}
-async function fn(body){const r=await sb.auth.getSession();const tok=r.data.session?r.data.session.access_token:SB_KEY;
-  const res=await fetch(SB_URL+'/functions/v1/accounts',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tok},body:JSON.stringify(body)});
-  const j=await res.json().catch(()=>({error:'server'}));if(!res.ok||j.error){const e=new Error(j.error||'server');e.code=j.error||'server';throw e}return j}
-const ok=r=>{if(r.error)throw r.error;return r.data};
-async function monthShifts(q){const[a,b]=range();const[x,y]=await Promise.all([q().gte('clock_in',a).lt('clock_in',b),q().is('clock_out',null)]);
-  const m={};for(const s of ok(x).concat(ok(y)))m[s.id]=s;return Object.values(m)}
-async function avatars(paths){const need=[...new Set(paths.filter(p=>p&&!S.av[p]))];if(!need.length)return;try{const r=await sb.storage.from('profile-photos').createSignedUrls(need,86400);for(const x of r.data||[])if(x.signedUrl)S.av[x.path]=x.signedUrl}catch(e){}}
-const face=(p,size)=>p&&p.pic&&S.av[p.pic]?el('img',{src:S.av[p.pic],alt:'',class:'face',style:size?'width:'+size+'px;height:'+size+'px':null}):null;
-async function shrink(file,max){const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=URL.createObjectURL(file)});const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',0.8))}
-async function setPic(id,file){const blob=await shrink(file,480);if(!blob)throw new Error('pic');const path=id+'/'+(crypto.randomUUID?crypto.randomUUID():rid('a')+Date.now())+'.jpg';ok(await sb.storage.from('profile-photos').upload(path,blob,{contentType:'image/jpeg'}));ok(await sb.from('profiles').update({photo:path}).eq('id',id))}
-const shiftRow=s=>({gid:s.guard_id,sid:s.id,job:s.job_id,in:ms(s.clock_in),out:ms(s.clock_out),trip:s.trip,rest:s.rest,pin:s.photo_in,pout:s.photo_out,note:s.remark||'',ilat:s.in_lat,ilng:s.in_lng,iacc:s.in_acc,olat:s.out_lat,olng:s.out_lng,oacc:s.out_acc,iflag:s.in_flag,oflag:s.out_flag,hol:!!s.holiday,stby:!!s.standby});
+{
+/* ===== Connection: the M14 Force Supabase project (publishable key only) ===== */
+const SB_URL = "https://ufxpywbhtrxscfagvzdy.supabase.co";
+const SB_KEY = "sb_publishable_1jAAcTMb6RypXwYHUVJeKQ_PHmdfbRX";
+const BUCKET = "booking-photos";
+const RECEIPTS = "booking-receipts"; // private: only admins can view
+const TZ = "Asia/Kuala_Lumpur";
+const sb = supabase.createClient(SB_URL, SB_KEY, {auth:{storageKey:"m14-booking-auth"}});
 
-/* ---------- 公司 ---------- */
-async function loadAdmin(){const[a,b,c,d,e,sh]=await Promise.all([sb.from('profiles').select('*'),sb.from('guard_pay').select('*'),sb.from('jobs').select('*').order('created_at'),sb.from('job_rates').select('*'),sb.from('job_guards').select('*'),monthShifts(()=>sb.from('shifts').select('*'))]);
-  const people={},jobs={},logs={};
-  for(const p of ok(a))if(p.role!=='admin')people[p.id]={role:p.role,label:p.name,phone:p.phone,off:p.active===false,pic:p.photo,pos:p.position||''};
-  for(const g of ok(b))if(people[g.guard_id])Object.assign(people[g.guard_id],{salary:+g.salary,stdH:+g.std_hours,ot:+g.ot_rate,trip:+g.trip_rate,start:g.start_time?String(g.start_time).slice(0,5):''});
-  for(const j of ok(c))jobs[j.id]={name:j.name,client:j.client_id||'',guards:[],bill:0,mode:'monthly',fee:0,made:ym(j.created_at)};
-  for(const r of ok(d))if(jobs[r.job_id])Object.assign(jobs[r.job_id],{bill:+r.bill_rate,mode:r.bill_mode||'monthly',fee:+r.monthly_fee||0});
-  for(const g of ok(e))if(jobs[g.job_id])jobs[g.job_id].guards.push(g.guard_id);
-  for(const s of sh)(logs[s.guard_id]=logs[s.guard_id]||[]).push(shiftRow(s));
-  S.roster={people,jobs};S.logs=logs;await avatars(Object.values(people).map(x=>x.pic))}
-function allShifts(){const out=[];for(const id in S.logs){if(!S.roster.people[id])continue;for(const s of S.logs[id])out.push(s)}return out.sort((a,b)=>b.in-a.in)}
-const hr=j=>j.mode==='hourly'?(j.bill||0):0;const dim=()=>{const[y,m]=S.month.split('-').map(Number);return new Date(y,m,0).getDate()};
-const gdays=(list,jk,gk)=>{const m={};for(const s of list){if(!hrs(s))continue;const k=jk(s);(m[k]=m[k]||new Set()).add(gk(s)+'|'+toLocal(s.in).slice(0,10))}return m};const gdn=(m,k)=>m[k]?m[k].size:0;
-const otR=p=>p.ot==null?20:p.ot,tripR=p=>p.trip==null?200:p.trip;
-const P=id=>S.roster.people[id]||{label:t('（已删除）')};
-const J=id=>S.roster.jobs[id]||{name:t('（未指定任务）'),bill:0,pay:0,client:'',guards:[]};
-function sums(){const list=allShifts().filter(s=>ym(s.in)===S.month),byC={},byG={};let h=0,bill=0,pay=0;
-  for(const id in S.roster.people)if(S.roster.people[id].role==='guard')byG[id]={h:0,ot:0,rh:0,hh:0,days:{},dj:{},trips:{},rest:{},hol:{},d:0,td:0,v:0};
-  for(const s of list){const x=hrs(s),j=J(s.job);h+=x;bill+=x*hr(j);
-    const c=j.client||'-';(byC[c]=byC[c]||{h:0,v:0});byC[c].h+=x;byC[c].v+=x*hr(j);
-    const g=byG[s.gid];if(g&&x>0){g.h+=x;const day=toLocal(s.in).slice(0,10);g.days[day]=(g.days[day]||0)+x;(g.dj[day]=g.dj[day]||{})[s.job]=(g.dj[day][s.job]||0)+x;if(s.trip)g.trips[day]=1;if(s.rest)g.rest[day]=1;if(s.hol)g.hol[day]=1}}
-  for(const id in byG){const p=P(id),g=byG[id];g.d=Object.keys(g.days).length;g.td=Object.keys(g.trips).filter(d=>!g.rest[d]&&!g.hol[d]).length;for(const day in g.days){const dh=g.days[day],e=g.hol[day]?dh*otR(p)*2:g.rest[day]?dh*otR(p):g.trips[day]?0:Math.max(0,dh-(p.stdH||8))*otR(p);if(e>0)for(const jb in g.dj[day]){const c=J(jb).client||'-',a=e*g.dj[day][jb]/dh;(byC[c]=byC[c]||{h:0,v:0});byC[c].x=(byC[c].x||0)+a;byC[c].v+=a;bill+=a}if(g.hol[day]){g.hh+=dh;continue}if(g.rest[day]){g.rh+=dh;continue}if(g.trips[day])continue;g.ot+=Math.max(0,dh-(p.stdH||8))}if(p.off&&!g.h){delete byG[id];continue}g.sal=p.off?(p.salary||0)*g.d/dim():(p.salary||0);g.v=g.sal+g.ot*otR(p)+g.rh*otR(p)+g.hh*otR(p)*2+g.td*tripR(p);pay+=g.v}
-  const gd=gdays(list,s=>s.job,s=>s.gid);for(const k in S.roster.jobs){const j=S.roster.jobs[k],f=j.mode==='monthly'?(j.fee||0)*gdn(gd,k)/dim():j.mode==='lump'&&gdn(gd,k)?(j.fee||0):0;if(!f)continue;const c=j.client||'-';(byC[c]=byC[c]||{h:0,v:0});byC[c].v+=f;bill+=f}
-  return{list,byC,byG,h,bill,pay}}
-function billText(c){const x=sums().byC[c]||{h:0,v:0,x:0},gs=[...new Set(Object.values(S.roster.jobs).filter(j=>j.client===c).flatMap(j=>(j.guards||[]).map(g=>P(g).label)))];
-  return['M14 Force Sdn Bhd',t('账单')+' '+S.month+(S.month===ym(Date.now())?' ('+t('截至今天')+')':''),t('顾客：')+P(c).label,t('保镖：')+(gs.join(t('、'))||t('未安排')),t('工时')+': '+fh(x.h)+t(' 小时'),t('任务收费')+': '+rm(x.v-(x.x||0)),t('加班/休息日/假期')+': '+rm(x.x||0),t('应付总额')+': '+rm(x.v),t('明细请登录查看：')+'https://m14force.com'].join('\n')}
-function sendBill(c){const ph=(P(c).phone||'').replace(/\D/g,'');if(!ph){alertMsg(t('这位顾客没有手机号码。'));return}const a=el('a',{href:'https://wa.me/'+ph+'?text='+encodeURIComponent(billText(c)),target:'_blank',rel:'noopener'});document.body.append(a);a.click();a.remove()}
-function alertMsg(m){overlay(m,(sh,close)=>sh.append(el('button',{class:'pri',onclick:close},t('关闭'))))}
-function previewClient(){const c=S.preview,sm=sums(),jobs=Object.keys(S.roster.jobs).filter(k=>S.roster.jobs[k].client===c),x=(sm.byC[c]&&sm.byC[c].x)||0;
-  S.cl={shifts:Object.values(S.logs).flat().filter(s=>jobs.includes(s.job)&&S.roster.people[s.gid]).map(s=>({id:s.sid,jid:s.job,gid:s.gid,job:J(s.job).name,guard:P(s.gid).label,in:s.in,out:s.out,rate:hr(J(s.job))})).sort((a,b)=>b.in-a.in)};
-  S.cj=jobs.filter(k=>S.roster.jobs[k].mode!=='hourly').map(k=>({id:k,name:J(k).name,fee:J(k).fee||0,lump:J(k).mode==='lump'}));S.cx=x>0&&jobs.length?[{name:J(jobs[0]).name,v:x}]:[];
-  {const lg=Object.values(S.logs).flat(),ids=[...new Set(jobs.flatMap(k=>S.roster.jobs[k].guards||[]).concat(lg.filter(s=>!s.out&&jobs.includes(s.job)).map(s=>s.gid)))].filter(g=>S.roster.people[g]&&!S.roster.people[g].off);
-    S.cg=ids.map(g=>{const o=lg.find(s=>s.gid===g&&!s.out&&jobs.includes(s.job));return{id:g,name:P(g).label,pos:P(g).pos||'',pic:P(g).pic,since:o?o.in:null,stby:!!(o&&o.stby)}}).sort((a,b)=>a.name.localeCompare(b.name))}
-  return[el('div',{class:'card noprint'},el('p',{class:'note'},t('这是顾客登录后看到的画面：'),el('b',null,P(c).label)),el('button',{class:'pri',id:'pv-back',onclick:()=>{S.preview=null;render()}},t('返回管理页面')),el('div',{class:'row'},el('button',{id:'pv-wa',onclick:()=>sendBill(c)},t('用 WhatsApp 发账单')),el('button',{id:'pv-print',onclick:()=>window.print()},t('打印 / 存成 PDF')))),
-    el('div',{class:'printonly'},el('h2',null,'M14 Force Sdn Bhd'),el('p',null,t('账单')+' '+S.month+' · '+P(c).label)),...clientView()]}
-function adminView(){if(S.preview){if(S.roster.people[S.preview]&&S.roster.people[S.preview].role==='client')return previewClient();S.preview=null}
-  const duty={};for(const x of Object.values(S.logs).flat())if(!x.out&&S.roster.people[x.gid])duty[x.gid]=x;const actG=Object.keys(S.roster.people).filter(i=>S.roster.people[i].role==='guard'&&!S.roster.people[i].off),dutyPill=g=>el('span',{class:'pill'+(duty[g]?'':' off')},duty[g]?(duty[g].stby?t('待命'):t('在岗')):t('不在岗'));const sm=sums(),on=allShifts().filter(s=>!s.out);
-  const tabs=el('div',{class:'tabs'},[['sum',t('结算')],['log',t('打卡记录')],['set',t('人员与任务')]].map(([k,n])=>el('button',{'aria-pressed':String(S.tab===k),onclick:()=>{S.tab=k;render()}},n)));
-  const out=[tabs];
-  if(S.tab!=='set')out.push(monthPicker());
-  if(S.tab==='sum'){
-    out.push(el('div',{class:'tiles'},
-      el('div',{class:'tile'},el('small',null,t('应向顾客收取')),el('b',null,rm(sm.bill))),
-      el('div',{class:'tile'},el('small',null,t('应付保镖（月薪＋加班＋出坡）')),el('b',null,rm(sm.pay))),
-      el('div',{class:'tile'},el('small',null,t('差额')),el('b',null,rm(sm.bill-sm.pay))),
-      el('div',{class:'tile'},el('small',null,t('总工时')),el('b',null,fh(sm.h)+t(' 小时')))));
-    out.push(el('div',{class:'card',id:'duty-card'},el('h2',null,t('保镖状态')+' · '+Object.keys(duty).length+' / '+actG.length+' '+t('人在岗')),on.length?el('div',{class:'list'},on.map(s=>el('div',{class:'item'},el('div',{class:'who2'},face(P(s.gid)),el('div',null,P(s.gid).label,el('div',{class:'sub'},J(s.job).name+' · '+fmtD(s.in)+' '+fmtT(s.in)+t(' 上班')+(s.note?' · '+t('地点：')+s.note:'')),s.ilat!=null&&el('div',{class:'sub'},mapLink(s.ilat,s.ilng,s.iacc,t('上班位置'))),jump(s.iflag,t('上班')))),el('div',{class:'row tight'},s.pin&&el('button',{class:'sm',onclick:()=>photos(s)},t('照片')),latePill(s,P(s.gid).start,firsts(Object.values(S.logs).flat())),s.stby&&el('span',{class:'pill'},t('待命')),el('span',{class:'pill'},t('在岗')))))):el('p',{class:'note'},t('目前没有人在岗。')),actG.filter(g=>!duty[g]).length?el('p',{class:'note',id:'duty-off'},t('不在岗：')+actG.filter(g=>!duty[g]).map(g=>P(g).label).sort((a,b)=>a.localeCompare(b)).join(t('、'))):null));
-    const tbl=(title,head,rows)=>el('div',{class:'card'},el('h2',null,title),rows.length?el('div',{class:'scroll'},el('table',null,el('tr',null,el('th',null,head),el('th',{class:'n'},t('工时')),el('th',{class:'n'},t('加班/休息日/假期')),el('th',{class:'n'},t('金额'))),rows.map(r=>el('tr',null,el('td',null,r[0]),el('td',{class:'n'},fh(r[1])),el('td',{class:'n'},rm(r[3]||0)),el('td',{class:'n'},rm(r[2])))))):el('p',{class:'note'},t('这个月还没有已下班的打卡记录。')));
-    out.push(tbl(t('按顾客（应收）'),t('顾客'),Object.keys(sm.byC).map(c=>[c==='-'||!S.roster.people[c]?(c==='-'?t('未指定顾客'):P(c).label):el('button',{class:'sm',onclick:()=>personView(c)},P(c).label),sm.byC[c].h,sm.byC[c].v,sm.byC[c].x])));
-    out.push(el('p',{class:'note'},t('顾客账单 = 任务收费 + 保镖在该任务的加班费、休息日和公共假期工资（一天的金额按当天各任务的工时比例分摊；出坡津贴不计入）。')));
-    out.push(el('p',{class:'note'},t('点保镖或顾客的名字，可以单独查看这个人的全部记录。')));
-    const gcl=g=>{const j=Object.values(S.roster.jobs).find(j=>(j.guards||[]).includes(g)),x=j||J((sm.list.find(s=>s.gid===g)||{}).job);return x&&x.client&&S.roster.people[x.client]?x.client:''};
-    const gk=Object.keys(sm.byG),grp={};for(const g of gk){const c=gcl(g)||'-';(grp[c]=grp[c]||[]).push(g)}
-    const ck=Object.keys(grp).sort((a,b)=>(a==='-'?'\uffff':P(a).label).localeCompare(b==='-'?'\uffff':P(b).label)),nth=x=>el('th',{class:'n'},t(x)),ntd=x=>el('td',{class:'n'},x);
-    out.push(el('h2',{style:'margin:6px 0 0'},t('薪资：一位顾客一张表')));if(!gk.length)out.push(el('div',{class:'card'},el('p',{class:'note'},t('还没有添加保镖。'))));
-    for(const c of ck){const gs=grp[c].sort((a,b)=>P(a).label.localeCompare(P(b).label)),pay=gs.reduce((a,g)=>a+sm.byG[g].v,0),bill=c!=='-'&&sm.byC[c]?sm.byC[c].v:0;
-      out.push(el('div',{class:'card pay-card'},el('h2',null,c==='-'?t('未安排顾客的保镖'):el('button',{class:'sm',onclick:()=>personView(c)},P(c).label)),
-        c==='-'?el('p',{class:'note'},t('应付保镖')+' '+rm(pay)):el('p',{class:'note'},t('应向顾客收取')+' '+rm(bill)+t('　')+t('应付保镖')+' '+rm(pay)+t('　')+t('差额')+' '+rm(bill-pay)),
-        el('div',{class:'scroll'},el('table',null,el('tr',null,el('th',null,t('保镖')),['出勤天数','工时','加班','月薪','加班费','休息日工时','休息日工资','公共假期工时','公共假期双倍','出坡天数','出坡津贴','应付'].map(nth)),
-          gs.map(g=>{const x=sm.byG[g],p=P(g);return el('tr',null,el('td',null,el('button',{class:'sm',onclick:()=>personView(g)},p.label+(p.off?t('（已离职）'):''))),ntd(x.d),ntd(fh(x.h)),ntd(fh(x.ot)),ntd(rm(x.sal)),ntd(rm(x.ot*otR(p))),ntd(fh(x.rh)),ntd(rm(x.rh*otR(p))),ntd(fh(x.hh)),ntd(rm(x.hh*otR(p)*2)),ntd(x.td),ntd(rm(x.td*tripR(p))),ntd(rm(x.v)))}),
-          gs.length>1?el('tr',null,el('td',null,el('b',null,t('合计'))),ntd(''),ntd(el('b',null,fh(gs.reduce((a,g)=>a+sm.byG[g].h,0)))),[1,2,3,4,5,6,7,8,9].map(()=>ntd('')),ntd(el('b',null,rm(pay)))):null))))}
-    out.push(el('p',{class:'note'},t('保镖按月算（已离职的保镖，月薪按出勤天数 ÷ 当月天数计算）：应付 = 固定月薪 + 加班工时 × 加班时薪 + 出坡天数 × 出坡津贴。当天总工时超过每日标准工时的部分算加班；出坡当天不算加班，按天给出坡津贴。休息日和公共假期上班只算工时，当天不另算加班和出坡津贴：休息日按正常时薪，公共假期按双倍时薪（时薪即保镖的加班时薪）。向顾客收的金额：固定月费的任务 = 每位保镖月费 × 出勤天数 ÷ 当月天数；一口价的任务 = 当月有出勤就收总额；按工时的任务 = 工时 × 收费时薪。工时只计算已下班的记录。')));
-  }else if(S.tab==='log'){
-    out.push(el('button',{class:'pri',onclick:()=>shiftDialog()},t('补录一条打卡')));
-    {const fsAll=firsts(Object.values(S.logs).flat()),srow=s=>el('div',{class:'item'},
-      el('div',null,P(s.gid).label+' · '+J(s.job).name+' ',latePill(s,P(s.gid).start,fsAll),s.trip&&el('span',{class:'pill'},t('出坡')),s.stby&&el('span',{class:'pill'},t('待命')),s.hol&&el('span',{class:'pill'},t('公共假期 ×2')),s.rest&&!s.hol&&el('span',{class:'pill'},t('休息日')),el('div',{class:'sub'},fmtD(s.in)+t('　')+fmtT(s.in)+' – '+(s.out?fmtT(s.out)+t('　')+fh(hrs(s))+t(' 小时')+(J(s.job).mode==='hourly'?t('　')+rm(hrs(s)*hr(J(s.job))):''):t('未下班')),s.note&&el('div',null,t('地点：')+s.note),(s.ilat!=null||s.olat!=null)&&el('div',null,mapLink(s.ilat,s.ilng,s.iacc,t('上班位置')),mapLink(s.olat,s.olng,s.oacc,t('下班位置'))),jump(s.iflag,t('上班')),jump(s.oflag,t('下班')))),
-      el('div',{class:'row tight'},(s.pin||s.pout)&&el('button',{class:'sm',onclick:()=>photos(s)},t('照片')),el('button',{class:'sm',onclick:()=>shiftDialog(s)},t('修改'))));
-      const cs=[...new Set(sm.list.map(s=>J(s.job).client||'-'))].sort((a,b)=>(a==='-'?'\uffff':P(a).label).localeCompare(b==='-'?'\uffff':P(b).label));
-      if(!cs.length)out.push(el('div',{class:'card'},el('p',{class:'note'},t('这个月没有打卡记录。'))));
-      for(const c of cs){const ls=sm.list.filter(s=>(J(s.job).client||'-')===c),nm=c==='-'?t('未指定顾客'):P(c).label;
-        out.push(el('h2',{class:'cl-head',style:'margin:8px 0 0'},c==='-'||!S.roster.people[c]?nm:el('button',{class:'sm',onclick:()=>personView(c)},nm)),hoursGrid(ls,s=>s.gid,g=>P(g).label),el('div',{class:'card'},el('h2',null,t('每次打卡')),el('div',{class:'list'},ls.map(srow))))}}
+const PURPOSES = {
+  airport:["机场接送","Airport transfer"], business:["商务 / 贵宾接待","Business / VIP"], wedding:["婚礼","Wedding"],
+  event:["活动 / 晚宴","Event / dinner"], tour:["观光 / 行程","Sightseeing / trip"], protection:["保镖随行","Bodyguard"], other:["其他","Other"]
+};
 
-  }else{
-    const ppl=role=>Object.keys(S.roster.people).filter(id=>S.roster.people[id].role===role&&!S.roster.people[id].off);
-    const jobOf=c=>Object.values(S.roster.jobs).find(j=>j.client===c),cliOf=g=>{const j=Object.values(S.roster.jobs).find(j=>(j.guards||[]).includes(g));return j&&j.client?P(j.client).label:''};
-    const feeTxt=b=>t('向顾客收 ')+(b.mode==='hourly'?rm(b.bill||0)+t('/小时'):b.mode==='lump'?rm(b.fee||0)+t('（一口价）'):rm(b.fee||0)+t('/月 · 每位保镖，按出勤天数'));
-    const btns=id=>el('div',{class:'row tight'},P(id).role==='client'&&el('button',{class:'sm',onclick:()=>{S.preview=id;render()}},t('顾客画面')),el('button',{class:'sm',onclick:()=>personView(id)},t('查看')),el('button',{class:'sm',onclick:()=>personDialog(id)},t('修改')));
-    const plist=(title,role,sub)=>el('div',{class:'card'},el('div',{class:'row tight',style:'justify-content:space-between'},el('h2',null,title),el('button',{class:'sm',onclick:()=>personDialog(null,role)},t('添加'))),
-      ppl(role).length?el('div',{class:'list'},ppl(role).map(id=>el('div',{class:'item'},el('div',{class:'who2'},face(P(id)),el('div',null,P(id).label,sub(id))),btns(id)))):el('p',{class:'note'},t('还没有添加。')));
-    out.push(plist(t('顾客'),'client',id=>{const b=jobOf(id);return[el('div',{class:'sub'},t('保镖：')+(((b&&b.guards)||[]).map(g=>P(g).label).join(t('、'))||t('未安排'))),b?el('div',{class:'sub'},feeTxt(b)):null,el('div',{class:'sub'},t('手机 ')+(P(id).phone||''))]}),
-      plist(t('保镖'),'guard',id=>[' ',dutyPill(id),el('div',{class:'sub'},t('顾客：')+(cliOf(id)||t('未安排'))),el('div',{class:'sub'},(P(id).pos?P(id).pos+t('　'):'')+t('月薪 ')+rm(P(id).salary||0)+t('　')+(P(id).start?t('规定上班时间：')+P(id).start+t('　'):'')+t('手机 ')+(P(id).phone||''))]));
-    out.push(el('p',{class:'note'},t('先添加保镖，再添加顾客并勾选他的保镖，保镖才能打卡。')));
-    out.push(el('p',{class:'note'},t('保镖和顾客用手机号码和公司设定的密码登录。保镖只看到自己的打卡，顾客只看到自己任务的记录。')));
+/* ===== State ===== */
+let lang = (()=>{ try{ return localStorage.getItem("m14b_lang")||"zh"; }catch(e){ return "zh"; } })();
+let models = [], S = null, staffMode = /^#(admin|staff)$/i.test(location.hash), view = staffMode ? "admin" : "book";
+const L = (zh,en) => lang==="zh" ? zh : en;
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => { const v=Number(n||0); return "RM "+v.toLocaleString("en-MY",v%1?{minimumFractionDigits:2,maximumFractionDigits:2}:{maximumFractionDigits:0}); };
+const $ = id => document.getElementById(id);
+function todayStr(){ return new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date()); }
+function addDays(d,n){ const x=new Date(d+"T12:00:00+08:00"); x.setUTCDate(x.getUTCDate()+n); return new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(x); }
+function iso(date,time){ return date+"T"+time+":00+08:00"; }
+function ms(date,time){ return Date.parse(iso(date,time)); }
+function fmt(t){ return new Intl.DateTimeFormat(lang==="zh"?"zh-CN":"en-MY",{timeZone:TZ,month:"short",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(t)); }
+function hhmm(t){ return new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(t)); }
+function model(code){ return models.find(m=>m.code===code); }
+function modelName(code){ const m=model(code); return m? L(m.name_zh,m.name_en) : ""; }
+function photoUrl(path){
+  if(/^https:\/\/res\.cloudinary\.com\//.test(path)) return path.replace("/image/upload/","/image/upload/f_auto,q_auto,w_1200/");
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl; }
+const isIllus=p=>String(p).includes("/ai-illustration/");
+function purposeName(k){ const p=PURPOSES[k]; return p? L(p[0],p[1]) : k; }
+function statusLabel(s){ return {pending_payment:L("等待付款","Awaiting payment"),receipt_uploaded:L("已上传付款单 · 待核对","Receipt uploaded · to check"),paid:L("已付款 · 待确认","Paid · to confirm"),confirmed:L("已确认","Confirmed"),
+  done:L("已完成","Completed"),cancelled:L("已取消","Cancelled"),expired:L("付款超时","Payment timed out")}[s]||s; }
+function errText(e){
+  const m=(e&&e.message)||String(e);
+  const map=[["fully booked",L("这个车型在这个时间已经订满。","That car is fully booked at this time.")],["minimum",L(`包车最少 ${S.car_min_hours} 小时。`,`Car charter is at least ${S.car_min_hours} hours.`)],
+    ["start time has passed",L("开始时间已经过了。","That start time has passed.")],["too many unpaid",L("这个号码已有 3 个未付款的预订，请先付款或等它们过期。","This number already has 3 unpaid bookings. Please pay or wait for them to expire.")],
+    ["purpose",L("请选择用途。","Please choose the purpose.")],["not awaiting payment",L("这个预订已经不能上传付款单（可能已上传或已过期）。","This booking can't take a receipt now (already uploaded or timed out).")],
+    ["receipt not found",L("付款单没有上传成功，请再试一次。","The receipt didn't upload. Please try again.")],["row-level security",L("上传不成功，这个预订可能已过期。","Upload failed; this booking may have timed out.")],
+    ["Invalid login",L("手机号码或密码不对。","Wrong phone number or password.")],["promo code not valid",L("优惠码无效或已过期。","That promo code isn't valid or has ended.")],["option not available",L("这个选项的价格还没设定，请联络客服。","That option's price isn't set yet. Please contact customer service.")],["bk_no_double_booking",L("这辆车那个时间已经有行程。","That car is already booked then.")]];
+  for(const [k,v] of map) if(m.includes(k)) return v;
+  return L("出错了：","Error: ")+m;
+}
+function pics(list, label){
+  if(list&&list.length) return `<div class="pics">${list.map(p=>`<div class="pic"><img loading="lazy" src="${esc(photoUrl(p))}" alt="${esc(label)}">${isIllus(p)?`<span class="illus">示意图 / Illustration only</span>`:""}</div>`).join("")}</div>`;
+  return `<div class="pics"><div class="ph"><b>M14 FORCE</b>${L("照片待上传","Photo coming soon")}</div></div>`;
+}
+function csNums(){ return (S&&S.cs_phones||[]).map(n=>String(n).replace(/\D/g,"")).filter(n=>n.length>=9); }
+function helpBox(){
+  const ns=csNums(); if(!ns.length) return "";
+  return `<div class="help"><b>${L("有需要可以联络客服","Need help? Contact customer service")}</b>${ns.map(n=>`<div class="row"><span>+${n}</span>
+    <a href="https://wa.me/${n}" target="_blank" rel="noopener">WhatsApp</a><a href="tel:+${n}">${L("打电话","Call")}</a></div>`).join("")}</div>`;
+}
+const gDay=a=>{ const v=a==="out"?S.guard_day_out:S.guard_day_kv; return v==null||v===""?null:Number(v); };
+const gNight=a=>{ const v=a==="out"?S.guard_night_out:S.guard_night_kv; return v==null||v===""?null:Number(v); };
+const gRet=a=>{ const v=a==="out"?S.guard_return_out:S.guard_return_kv; return v==null||v===""?gDay(a):Number(v); };
+const gPlanOk=(pl,a)=>pl==="night"?gNight(a)!=null&&gRet(a)!=null:pl==="day"?gDay(a)!=null:true;
+const gPlanAny=pl=>gPlanOk(pl,"kv")||gPlanOk(pl,"out");
+function planLabel(b){ return b.plan==="night"||b.night?L("过夜 2 天（第1天过夜 + 第2天回程）","Overnight, 2 days (night + return day)"):b.plan==="day"?`${L("包天","Day hire")} ${b.days} ${L("天","day(s)")}`:L("按小时","By the hour"); }
+function guardEach(h){ return Number(S.guard_shift) + Math.max(0,h-S.guard_shift_hours)*Number(S.guard_ot); }
+const areaName=a=>a==="out"?L("出外坡","Outstation"):L("吉隆坡区","Klang Valley");
+const dayCap=a=>a==="out"?S.day_hours_out:S.day_hours_kv;
+function carHourly(m,H,area){ let t=0; const cap=dayCap(area), r=Number(m.rate_hour), d=m.day_rate==null?null:Number(m.day_rate);
+  for(let left=H;left>0;left-=24){ const h=Math.min(24,left); t+= d==null? r*h : Math.min(r*h, d+Math.max(0,h-cap)*r); } return t; }
+function priceOf(f){
+  const lines=[]; let total=0; const day=f.service==="car"&&f.plan==="day";
+  if(f.service==="car"&&f.model){ const m=model(f.model);
+    if(day){ const a=f.days*Number(m.day_rate); total+=a; lines.push([`${modelName(f.model)} · ${L("包天","Day hire")} ${money(m.day_rate)} × ${f.days} ${L("天","day(s)")} (${areaName(f.area)}${L(`，每天含 ${dayCap(f.area)} 小时`,`, up to ${dayCap(f.area)} h a day`)})`,a]); }
+    else { const full=Number(m.rate_hour)*f.hours, a=carHourly(m,f.hours,f.area); total+=a;
+      lines.push([`${modelName(f.model)} · ${money(m.rate_hour)} × ${f.hours} ${L("小时","h")}${a<full?L("（已按较便宜的包天价计算）"," (charged at the cheaper day rate)"):""}`,a]); } }
+  if(f.guards>0&&f.service==="guard"&&(f.plan==="day"||f.plan==="night")){
+    if(f.plan==="night"){ const n=gNight(f.area), d=gRet(f.area); if(n==null||d==null) return {lines,total:null};
+      const a=(n+d)*f.guards; total+=a; lines.push([`${L("保镖过夜","Bodyguard overnight")} × ${f.guards} · ${L("第1天过夜","night")} ${money(n)} + ${L("第2天回程","return day")} ${money(d)} (${areaName(f.area)})`,a]); }
+    else { const d=gDay(f.area); if(d==null) return {lines,total:null};
+      const a=d*f.guards*f.days; total+=a; lines.push([`${L("保镖","Bodyguard")} × ${f.guards} × ${f.days} ${L("天","day(s)")} · ${money(d)} / ${S.guard_shift_hours}${L("小时","h")} (${areaName(f.area)})`,a]); }
+    return {lines,total};
   }
-  return out}
-const ERR={exists:'这个手机号码已经有账号了。',phone:'请填写正确的手机号码。',password:'密码至少 6 位。',name:'请填写名称。'};
-const emsg=e=>/another client/.test((e&&e.message)||'')?t('这位保镖已经安排给另一位顾客。'):t(ERR[e&&e.code]||'操作失败，请再试一次。');
-function personDialog(id,role){const p=id?S.roster.people[id]:{role,label:''};
-  overlay(id?t('修改')+(p.role==='guard'?t('保镖'):t('顾客')):t('添加')+(role==='guard'?t('保镖'):t('顾客')),(sh,close)=>{
-    const name=el('input',{id:'p-name',value:p.label,maxlength:40});const err=el('p',{class:'err'});const isG=p.role==='guard';
-    const phone=el('input',{id:'p-phone',type:'tel',inputmode:'tel',value:p.phone||'',disabled:!!id,placeholder:'012-345 6789'}),pw=el('input',{id:'p-pass',type:'text',autocomplete:'off',maxlength:60});
-    const pic=el('input',{id:'p-pic',type:'file',accept:'image/*'});const pos=el('input',{id:'p-pos',type:'text',maxlength:40,value:p.pos||'',list:'pos-list'}),posList=el('datalist',{id:'pos-list'},[...new Set([t('保镖'),t('司机'),t('队长'),...Object.values(S.roster.people).map(x=>x.pos).filter(Boolean)])].map(x=>el('option',{value:x})));
-    const num=(i,v)=>el('input',{id:i,type:'number',min:0,step:'0.01',inputmode:'decimal',value:v||''});
-    const sal=num('p-sal',p.salary),std=num('p-std',p.stdH||8),ot=num('p-ot',otR(p)),trip=num('p-trip',tripR(p));
-    const start=el('input',{id:'p-start',type:'time',value:p.start||''});
-    const cj=!isG&&id?Object.keys(S.roster.jobs).find(k=>S.roster.jobs[k].client===id):null,b=(cj&&S.roster.jobs[cj])||{guards:[],bill:0,mode:'monthly',fee:0};
-    const bill=el('input',{id:'j-bill',type:'number',min:0,step:'0.01',inputmode:'decimal',value:b.bill||''}),mode=el('select',{id:'j-mode',value:['hourly','lump'].includes(b.mode)?b.mode:'monthly'},el('option',{value:'monthly'},t('每位保镖固定月费')),el('option',{value:'lump'},t('一口价（总额）')),el('option',{value:'hourly'},t('按工时收费'))),fee=el('input',{id:'j-fee',type:'number',min:0,step:'0.01',inputmode:'decimal',value:b.fee||''});
-    const lt=document.createTextNode(''),lf=el('label',null,lt,fee),lb=el('label',null,t('向顾客收（RM/小时）'),bill);const sync=()=>{lt.textContent=mode.value==='lump'?t('一口价总额（RM）'):t('每位保镖每月收（RM）');lf.hidden=mode.value==='hourly';lb.hidden=mode.value!=='hourly'};mode.addEventListener('change',sync);sync();
-    const taken=g=>{for(const k in S.roster.jobs){if(k===cj)continue;const j=S.roster.jobs[k];if((j.guards||[]).includes(g))return j.client?P(j.client).label:t('未指定顾客')}return ''};
-    const boxes=Object.keys(S.roster.people).filter(i=>S.roster.people[i].role==='guard'&&!S.roster.people[i].off).map(g=>{const o=taken(g);return[g,el('input',{type:'checkbox',id:'j-g-'+g,checked:!o&&(b.guards||[]).includes(g),disabled:!!o}),o?t('（已跟：')+o+t('）'):'']});
-    const saveClient=async(cid,nm)=>{let j=cj;const row={name:nm,client_id:cid};if(j)ok(await sb.from('jobs').update(row).eq('id',j));else j=ok(await sb.from('jobs').insert(row).select('id').single()).id;
-      ok(await sb.from('job_rates').upsert({job_id:j,bill_rate:Math.max(0,+bill.value||0),bill_mode:mode.value,monthly_fee:Math.max(0,+fee.value||0)}));
-      ok(await sb.from('job_guards').delete().eq('job_id',j));const gs=boxes.filter(x=>x[1].checked).map(x=>({job_id:j,guard_id:x[0]}));if(gs.length)ok(await sb.from('job_guards').insert(gs))};
-    const pay=()=>({start_time:start.value||null,salary:Math.max(0,+sal.value||0),std_hours:Math.max(1,+std.value||8),ot_rate:Math.max(0,+ot.value||0),trip_rate:Math.max(0,+trip.value||0)});
-    let busy=false;const run=async f=>{if(busy)return;busy=true;err.textContent=t('正在处理…');try{await f();await loadAdmin();close();render()}catch(e){err.textContent=emsg(e)}busy=false};
-    sh.append(face(p,84)||'',el('label',null,t('档案照片'),pic),el('label',null,t('显示名称'),name),el('label',null,t('手机号码'),phone),isG&&el('label',null,t('职位（例如：保镖、司机、队长）'),pos,posList),el('label',null,id?t('重设密码（留空则不改）'):t('登录密码（至少 6 位）'),pw),
-      isG&&el('label',null,t('固定月薪（RM）'),sal),isG&&el('div',{class:'row'},el('label',null,t('每日标准工时'),std),el('label',null,t('加班时薪（RM/小时）'),ot)),isG&&el('label',null,t('出坡津贴（RM/天）'),trip),isG&&el('label',null,t('规定上班时间（可留空）'),start),
-      !isG&&el('div',null,el('div',{class:'sub',style:'font-size:13px;color:var(--mute)'},t('这位顾客的保镖（每位保镖只能跟一位顾客）')),el('div',{class:'checks'},boxes.length?boxes.map(([g,box,o])=>el('label',null,box,P(g).label,el('span',{style:'color:var(--mute);font-size:13px'},o))):t('请先添加保镖'))),!isG&&el('label',null,t('向顾客收费方式'),mode),!isG&&lf,!isG&&lb,err,el('div',{class:'row'},
-      id&&el('button',{class:'danger',onclick:()=>run(async()=>{if(cj)ok(await sb.from('jobs').delete().eq('id',cj));await fn({action:'delete',id})})},t('删除')),
-      el('button',{onclick:close},t('取消')),
-      el('button',{class:'pri',onclick:()=>{const v=name.value.trim();if(!v){err.textContent=t('请填写名称。');return}
-        if(!id){const ph=normPhone(phone.value);if(!ph){err.textContent=t('请填写正确的手机号码。');return}if(pw.value.length<6){err.textContent=t('密码至少 6 位。');return}
-          run(async()=>{const r=await fn({action:'create',role,name:v,phone:ph,password:pw.value,pay:isG?pay():null});if(isG&&start.value)ok(await sb.from('guard_pay').update({start_time:start.value}).eq('guard_id',r.id));if(isG&&pos.value.trim())ok(await sb.from('profiles').update({position:pos.value.trim()}).eq('id',r.id));if(!isG)await saveClient(r.id,v);if(pic.files[0])await setPic(r.id,pic.files[0])});return}
-        if(pw.value&&pw.value.length<6){err.textContent=t('密码至少 6 位。');return}
-        run(async()=>{ok(await sb.from('profiles').update(isG?{name:v,position:pos.value.trim()||null}:{name:v}).eq('id',id));if(isG)ok(await sb.from('guard_pay').upsert(Object.assign({guard_id:id},pay())));if(!isG)await saveClient(id,v);if(pw.value)await fn({action:'password',id,password:pw.value});if(pic.files[0])await setPic(id,pic.files[0])})}},t('保存'))))})}
-function personView(id){const p=P(id),sm=sums(),isG=p.role==='guard',fs=firsts(Object.values(S.logs).flat()),jobs=Object.values(S.roster.jobs);
-  const list=sm.list.filter(s=>isG?s.gid===id:J(s.job).client===id).sort((a,b)=>b.in-a.in),names=a=>[...new Set(a)].join(t('、'))||t('未安排'),pill=x=>el('span',{class:'pill'},x);
-  overlay(p.label+(p.off?t('（已离职）'):''),(sh,close)=>{const kv=(k,v)=>el('tr',null,el('td',null,k),el('td',{class:'n'},v));let rows;
-    if(isG){const x=sm.byG[id]||{d:0,h:0,ot:0,rh:0,hh:0,td:0,sal:p.salary||0,v:p.salary||0},mine=jobs.filter(j=>(j.guards||[]).includes(id));
-      rows=[p.pos?kv(t('职位'),p.pos):null,kv(t('顾客'),names(mine.map(j=>j.client?P(j.client).label:t('未指定顾客')))),p.start?kv(t('规定上班时间：'),p.start):null,kv(t('出勤天数'),x.d),kv(t('工时'),fh(x.h)),kv(t('迟到次数'),list.filter(s=>fs.has(s.sid)&&lateMin(s,p.start)>0).length),
-        kv(t('月薪'),rm(x.sal)),kv(t('加班费')+' · '+fh(x.ot)+t(' 小时'),rm(x.ot*otR(p))),kv(t('休息日工资')+' · '+fh(x.rh)+t(' 小时'),rm(x.rh*otR(p))),kv(t('公共假期双倍')+' · '+fh(x.hh)+t(' 小时'),rm(x.hh*otR(p)*2)),kv(t('出坡津贴')+' · '+x.td+t(' 天'),rm(x.td*tripR(p))),kv(el('b',null,t('应付')),el('b',null,rm(x.v)))]}
-    else{const x=sm.byC[id]||{h:0,v:0,x:0},mine=jobs.filter(j=>j.client===id);
-      rows=[kv(t('保镖'),names(mine.flatMap(j=>(j.guards||[]).map(g=>P(g).label)))),kv(t('工时'),fh(x.h)),kv(t('任务收费'),rm(x.v-(x.x||0))),kv(t('加班/休息日/假期'),rm(x.x||0)),kv(el('b',null,t('应向顾客收取')),el('b',null,rm(x.v)))]}
-    sh.append(el('div',{class:'who2'},face(p,64),el('div',null,el('div',{class:'sub',style:'color:var(--mute);font-size:13px'},t('个人资料：')+S.month),p.phone?el('div',null,t('手机 ')+p.phone):null)),
-      el('div',{class:'scroll'},el('table',null,rows)),
-      ...(()=>{const dm={},gs=[];for(const s of list){const h=hrs(s);if(!h)continue;const k=toLocal(s.in).slice(0,10);if(!gs.includes(s.gid))gs.push(s.gid);(dm[k]=dm[k]||{t:s.in,g:{}}).g[s.gid]=(dm[k].g[s.gid]||0)+h}
-        const days=Object.keys(dm).sort(),tot=g=>days.reduce((a,k)=>a+(dm[k].g[g]||0),0),sum=k=>gs.reduce((a,g)=>a+(dm[k].g[g]||0),0);gs.sort((a,b)=>P(a).label.localeCompare(P(b).label));
-        return[el('h2',null,isG?t('每天工时'):t('每位保镖每天的工时')),days.length?el('div',{class:'scroll'},el('table',null,el('tr',null,el('th',null,t('日期')),gs.map(g=>el('th',{class:'n'},P(g).label)),gs.length>1?el('th',{class:'n'},t('合计')):null),
-          days.map(k=>el('tr',null,el('td',null,fmtD(dm[k].t)),gs.map(g=>el('td',{class:'n'},dm[k].g[g]?fh(dm[k].g[g]):'–')),gs.length>1?el('td',{class:'n'},fh(sum(k))):null)),
-          el('tr',null,el('td',null,el('b',null,t('合计'))),gs.map(g=>el('td',{class:'n'},el('b',null,fh(tot(g))))),gs.length>1?el('td',{class:'n'},el('b',null,fh(gs.reduce((a,g)=>a+tot(g),0)))):null))):el('p',{class:'note'},t('这个月还没有已下班的记录。')),days.length?el('p',{class:'note'},t('未下班的记录不计入工时。')):null]})(),
-      el('h2',null,t('打卡记录')),
-      list.length?el('div',{class:'list'},list.map(s=>el('div',{class:'item'},el('div',null,(isG?J(s.job).name:P(s.gid).label+' · '+J(s.job).name)+' ',latePill(s,P(s.gid).start,fs),s.stby&&pill(t('待命')),s.trip&&pill(t('出坡')),s.hol&&pill(t('公共假期 ×2')),s.rest&&!s.hol&&pill(t('休息日')),
-        el('div',{class:'sub'},fmtD(s.in)+t('　')+fmtT(s.in)+' – '+(s.out?fmtT(s.out)+t('　')+fh(hrs(s))+t(' 小时'):t('未下班'))),s.note&&el('div',null,t('地点：')+s.note),(s.ilat!=null||s.olat!=null)&&el('div',null,mapLink(s.ilat,s.ilng,s.iacc,t('上班位置')),mapLink(s.olat,s.olng,s.oacc,t('下班位置'))),jump(s.iflag,t('上班')),jump(s.oflag,t('下班')))))):el('p',{class:'note'},t('这个月没有打卡记录。')),
-      !isG&&el('button',{class:'pri',onclick:()=>{close();S.preview=id;render()}},t('顾客画面')),!isG&&el('button',{onclick:()=>sendBill(id)},t('用 WhatsApp 发账单')),el('button',{onclick:close},t('关闭')))})}
-function shiftDialog(s){const guards=Object.keys(S.roster.people).filter(i=>S.roster.people[i].role==='guard'&&(!S.roster.people[i].off||(s&&s.gid===i))),jobs=Object.keys(S.roster.jobs);
-  overlay(s?t('修改打卡记录'):t('补录打卡'),(sh,close)=>{
-    const g=el('select',{id:'s-guard',value:s?s.gid:guards[0],disabled:!!s},guards.map(i=>el('option',{value:i},P(i).label)));
-    const j=el('select',{id:'s-job',value:s?s.job:jobs[0]},jobs.map(i=>el('option',{value:i},S.roster.jobs[i].name)));
-    const tin=el('input',{id:'s-in',type:'datetime-local',value:toLocal(s?s.in:Date.now())}),tout=el('input',{id:'s-out',type:'datetime-local',value:s&&s.out?toLocal(s.out):''});const err=el('p',{class:'err'});const trip=el('input',{type:'checkbox',id:'s-trip',checked:!!(s&&s.trip)}),rest=el('input',{type:'checkbox',id:'s-rest',checked:!!(s&&s.rest)}),hol=el('input',{type:'checkbox',id:'s-hol',checked:!!(s&&s.hol)}),stby=el('input',{type:'checkbox',id:'s-stby',checked:!!(s&&s.stby)}),note=el('input',{id:'s-note',type:'text',maxlength:200,value:s&&s.note||''});
-    trip.addEventListener('change',()=>{if(trip.checked)stby.checked=false});stby.addEventListener('change',()=>{if(stby.checked)trip.checked=false});
-    let busy=false;const run=async(f,m)=>{if(busy)return;busy=true;err.textContent=t('正在处理…');try{await f();await loadAdmin();close();render()}catch(e){err.textContent=t(m)}busy=false};
-    sh.append(el('label',null,t('保镖'),g),el('label',null,t('顾客'),j),el('label',null,t('上班时间'),tin),el('label',null,t('下班时间（未下班可留空）'),tout),el('div',{class:'checks'},el('label',null,trip,t('出坡（不算加班，按天给津贴）')),el('label',null,rest,t('休息日上班（只算工时，正常时薪）')),el('label',null,hol,t('公共假期上班（只算工时，双倍时薪）')),el('label',null,stby,t('待命'))),el('label',null,t('出坡地点 / 备注'),note),err,
-      el('div',{class:'row'},s&&el('button',{class:'danger',onclick:()=>run(async()=>ok(await sb.from('shifts').delete().eq('id',s.sid)),'删除失败，请再试一次。')},t('删除')),el('button',{onclick:close},t('取消')),
-      el('button',{class:'pri',onclick:()=>{const a=new Date(tin.value).getTime(),b=tout.value?new Date(tout.value).getTime():null;
-        if(!g.value||!j.value){err.textContent=t('请先添加保镖和顾客。');return}if(!a){err.textContent=t('请填写上班时间。');return}if(b&&b<=a){err.textContent=t('下班时间要晚于上班时间。');return}
-        const row={job_id:j.value,clock_in:new Date(a).toISOString(),clock_out:b?new Date(b).toISOString():null,trip:trip.checked,rest:rest.checked,holiday:hol.checked,standby:stby.checked,remark:note.value.trim()||null};
-        run(async()=>{if(s)ok(await sb.from('shifts').update(row).eq('id',s.sid));else ok(await sb.from('shifts').insert(Object.assign({guard_id:g.value,entered_by:'company'},row)))},'保存失败，请再试一次。')}},t('保存'))))})}
+  if(f.guards>0&&day&&gDay(f.area)!=null){ const d=gDay(f.area), a=d*f.guards*f.days; total+=a;
+    lines.push([`${L("保镖","Bodyguard")} × ${f.guards} × ${f.days} ${L("天","day(s)")} · ${money(d)} / ${S.guard_shift_hours}${L("小时","h")}`,a]); return {lines,total}; }
+  const gh=day?dayCap(f.area):f.hours, gm=day?f.days:1;
+  if(f.guards>0){ const ot=Math.max(0,gh-S.guard_shift_hours), a=guardEach(gh)*f.guards*gm; total+=a;
+    lines.push([`${L("保镖","Bodyguard")} × ${f.guards}${day?` × ${f.days} ${L("天","day(s)")}`:""} · ${money(S.guard_shift)} / ${S.guard_shift_hours}${L("小时","h")}${ot?` + OT ${ot}${L("小时","h")} × ${money(S.guard_ot)}`:""}`,a]); }
+  return {lines,total};
+}
 
-/* ---------- 保镖 / 顾客 ---------- */
-async function loadGuard(){let st='';try{const r=await sb.from('guard_pay').select('start_time').eq('guard_id',S.uid).maybeSingle();st=r.data&&r.data.start_time?String(r.data.start_time).slice(0,5):''}catch(e){}const[j,sh]=await Promise.all([sb.from('jobs').select('id,name').order('created_at'),monthShifts(()=>sb.from('shifts').select('*').eq('guard_id',S.uid))]);
-  S.me={role:'guard',jobs:ok(j),start:st};await avatars([S.prof.photo]);S.my=sh.map(shiftRow).sort((a,b)=>b.in-a.in)}
-async function loadClient(){const[a,b]=range();const[x,y,z]=await Promise.all([sb.rpc('my_client_shifts',{p_from:a,p_to:b}),sb.rpc('my_client_jobs'),sb.rpc('my_client_extras',{p_from:a,p_to:b})]);const rows=ok(x);const jn={};for(const j of ok(y))jn[j.id]=j.job;S.cx=ok(z).map(r=>({name:jn[r.job_id]||'',v:+r.extra})).filter(r=>r.v>0);S.cj=ok(y).filter(j=>j.bill_mode!=='hourly').map(j=>({id:j.id,name:j.job,fee:+j.monthly_fee,lump:j.bill_mode==='lump'}));
-  let cg=[];try{const r=await sb.rpc('my_client_guards');if(!r.error)cg=(r.data||[]).map(g=>({id:g.guard_id,name:g.name,pos:g.job_position||'',pic:g.photo,since:ms(g.since),stby:!!g.standby}));await avatars(cg.map(g=>g.pic))}catch(e){}S.cg=cg;
-  S.me={role:'client'};S.cl={shifts:rows.map(r=>({id:r.id,jid:r.job_id,gid:r.guard_id,job:r.job,guard:r.guard,in:ms(r.clock_in),out:ms(r.clock_out),rate:+r.bill_rate}))}}
-let busy=false;
-function locate(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej({code:0});navigator.geolocation.getCurrentPosition(p=>{let fake=false;try{fake=!!(window.M14Native&&M14Native.isMock())}catch(e){}if(fake)return rej({code:9});res({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy})},e=>rej(e),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
-async function punch(open,job,trip,rest,note,hol,stby){if(busy)return;busy=true;S.perr=t('正在定位…');render();
-  let g;try{g=await locate()}catch(e){S.perr=e&&e.code===9?t('检测到虚拟定位（Fake GPS），不能打卡。请关掉虚拟定位的 App 再试。'):e&&e.code===1?t('请允许使用定位，才能打卡。'):e&&e.code===0?t('这个浏览器无法定位，不能打卡。'):t('无法取得定位，请到空旷的地方再试一次。');busy=false;render();return}
-  try{ok(open?await sb.rpc('clock_out',{p_lat:g.lat,p_lng:g.lng,p_acc:g.acc,p_trip:!!trip,p_remark:note||null}):await sb.rpc('clock_in',{p_job:job,p_trip:!!trip,p_rest:!!rest,p_remark:note||null,p_lat:g.lat,p_lng:g.lng,p_acc:g.acc,p_holiday:!!hol,p_standby:!!stby}));S.perr='';await loadGuard()}
-  catch(e){S.perr=t('打卡没有保存成功，请再试一次。')}busy=false;render()}
-const jump=(f,lab)=>{if(!f)return null;const[km,mi]=String(f).split('|');return el('div',{class:'err'},t('位置可疑')+' · '+lab+t('：距上一个位置 ')+km+' km'+t('，只隔 ')+mi+t(' 分钟'))};
-const firsts=list=>{const m={};for(const s of list){const k=s.gid+'|'+toLocal(s.in).slice(0,10);if(!m[k]||s.in<m[k].in)m[k]=s}return new Set(Object.values(m).map(s=>s.sid))};
-const lateMin=(s,start)=>{if(!start)return 0;const d=new Date(s.in),[h,m]=start.split(':').map(Number),x=((d.getHours()*60+d.getMinutes()-(h*60+m)+720)%1440+1440)%1440-720;return x>0?x:0};
-const latePill=(s,start,fs)=>fs.has(s.sid)&&lateMin(s,start)>0?el('span',{class:'pill'},t('迟到 ')+lateMin(s,start)+t(' 分钟')):null;
-const mapLink=(lat,lng,acc,lab)=>lat==null?null:el('a',{href:'https://www.google.com/maps?q='+lat+','+lng,target:'_blank',rel:'noopener',style:'margin-right:12px'},lab+(acc!=null?' (±'+Math.round(acc)+'m)':''));
-function photos(s){overlay(P(s.gid).label+' · '+fmtD(s.in),async(sh,close)=>{const box=el('div',{style:'display:flex;flex-direction:column;gap:10px'});if(face(P(s.gid)))box.append(el('div',{class:'who2'},face(P(s.gid),84),el('div',{class:'sub',style:'font-size:13px;color:var(--mute)'},t('档案照片'))));sh.append(box,el('button',{onclick:close},t('关闭')));
-  for(const[lab,p,at]of[[t('上班打卡'),s.pin,s.in],[t('下班打卡'),s.pout,s.out]]){if(!p)continue;let r={};try{r=await sb.storage.from('shift-photos').createSignedUrl(p,300)}catch(e){}
-    box.append(el('div',null,el('div',{class:'sub',style:'font-size:13px;color:var(--mute)'},lab+' '+fmtT(at)),r.data&&r.data.signedUrl?el('img',{src:r.data.signedUrl,alt:lab,style:'width:100%;border-radius:10px'}):el('p',{class:'err'},t('照片读取失败。'))))}})}
-function guardView(){const jobs=S.me.jobs||[],open=S.my.find(s=>!s.out),jn=id=>(jobs.find(j=>j.id===id)||{name:t('任务')}).name;
-  const mine=S.my.filter(s=>ym(s.in)===S.month),h=mine.reduce((a,s)=>a+hrs(s),0);const out=[];
-  if(face({pic:S.prof.photo})||S.prof.position)out.push(el('div',{class:'who2'},face({pic:S.prof.photo},56),el('div',null,el('b',null,S.whoName||''),S.prof.position?el('div',{class:'sub',style:'color:var(--mute);font-size:13px'},t('职位：')+S.prof.position):null)));
-  if(open){const mins=Math.max(0,Math.round((Date.now()-open.in)/6e4));const otrip=el('input',{type:'checkbox',id:'o-trip',checked:!!open.trip}),owhere=el('input',{id:'o-where',type:'text',maxlength:120,autocomplete:'off',value:open.note||''}),olw=el('label',{hidden:!open.trip},t('出坡地点（去哪里）'),owhere),oerr=el('p',{class:'err'});otrip.addEventListener('change',()=>{olw.hidden=!otrip.checked;oerr.textContent=''});
-    out.push(el('div',{class:'card'},el('div',{class:'row tight'},el('span',{class:'pill'},open.stby?t('待命'):t('在岗')),el('span',null,jn(open.job))),el('div',{class:'big'},Math.floor(mins/60)+t(' 小时 ')+mins%60+t(' 分')),el('p',{class:'note'},fmtD(open.in)+' '+fmtT(open.in)+t(' 上班')+(open.note?' · '+t('出坡')+': '+open.note:'')),
-      open.stby?null:el('div',{class:'checks'},el('label',null,otrip,t('出坡（不算加班，按天给津贴）'))),olw,oerr,el('button',{class:'punch out',onclick:()=>{if(otrip.checked&&!owhere.value.trim()){oerr.textContent=t('请填写出坡地点。');owhere.focus();return}punch(open,null,otrip.checked,false,otrip.checked?owhere.value.trim():'')}},t('下班打卡'))))}
-  else if(!jobs.length)out.push(el('div',{class:'card'},el('p',{class:'note'},t('公司还没有给你安排顾客，安排后这里会出现打卡按钮。'))));
-  else{const sel=el('select',{id:'g-job',value:jobs[0].id},jobs.map(j=>el('option',{value:j.id},j.name))),trip=el('input',{type:'checkbox',id:'g-trip'}),rest=el('input',{type:'checkbox',id:'g-rest'}),hol=el('input',{type:'checkbox',id:'g-hol'}),where=el('input',{id:'g-where',type:'text',maxlength:120,autocomplete:'off'}),lw=el('label',{hidden:true},t('出坡地点（去哪里）'),where),gerr=el('p',{class:'err'});trip.addEventListener('change',()=>{lw.hidden=!trip.checked;gerr.textContent=''});
-    out.push(el('div',{class:'card'},S.me.start?el('p',{class:'note'},t('规定上班时间：')+S.me.start):null,el('label',{hidden:jobs.length<2},t('顾客'),sel),el('div',{class:'checks'},el('label',null,trip,t('出坡（不算加班，按天给津贴）')),el('label',null,rest,t('休息日上班（只算工时，正常时薪）')),el('label',null,hol,t('公共假期上班（只算工时，双倍时薪）'))),lw,gerr,el('button',{class:'punch pri',id:'g-in',onclick:()=>{if(trip.checked&&!where.value.trim()){gerr.textContent=t('请填写出坡地点。');where.focus();return}punch(null,sel.value,trip.checked,rest.checked,trip.checked?where.value.trim():'',hol.checked,false)}},t('上班打卡')),el('button',{class:'punch',id:'g-standby',style:'margin-top:10px',onclick:()=>punch(null,sel.value,false,rest.checked,'',hol.checked,true)},t('待命'))))}
-  if(S.perr)out.push(el('p',{class:'err'},S.perr));
-  out.push(monthPicker(),dayCard(mine,()=>'me'),el('div',{class:'card'},el('h2',null,t('本月出勤 ')+new Set(mine.filter(s=>s.out).map(s=>toLocal(s.in).slice(0,10))).size+t(' 天　')+fh(h)+t(' 小时')),mine.length?el('div',{class:'list'},mine.map(s=>el('div',{class:'item'},el('div',null,jn(s.job)+' ',latePill(Object.assign({gid:'me'},s),S.me.start,firsts(mine.map(x=>Object.assign({},x,{gid:'me'})))),s.trip&&el('span',{class:'pill'},t('出坡')),s.stby&&el('span',{class:'pill'},t('待命')),s.hol&&el('span',{class:'pill'},t('公共假期 ×2')),s.rest&&!s.hol&&el('span',{class:'pill'},t('休息日')),el('div',{class:'sub'},fmtD(s.in)+t('　')+fmtT(s.in)+' – '+(s.out?fmtT(s.out):t('未下班'))+(s.note?' · '+s.note:''))),el('span',null,s.out?fh(hrs(s))+t(' 小时'):'')))):el('p',{class:'note'},t('这个月还没有打卡记录。'))),
-    el('p',{class:'note'},t('打卡时会记录你当时的位置，公司可以看到。')),el('p',{class:'note'},t('公司可以查看和更正所有打卡记录；顾客只能看到自己任务的记录。')));
-  return out}
-function dayCard(list,key,name,ot){const keys=[];for(const x of list){const k=key(x);if(hrs(x)&&!keys.includes(k))keys.push(k)}
-  if(!keys.length)return el('div',{class:'card'},el('h2',null,t('每天工时')),el('p',{class:'note'},t('这个月还没有已下班的打卡记录。')));
-  if(!keys.includes(S.dayG))S.dayG=keys[0];
-  const dm={};let H=0,O=0;for(const x of list){const h=hrs(x);if(!h||key(x)!==S.dayG)continue;const k=toLocal(x.in).slice(0,10);const d=dm[k]=dm[k]||{at:x.in,h:0,ot:0,trip:false};d.h+=h;H+=h;if(x.trip)d.trip=true;if(x.rest)d.rest=true;if(x.hol)d.hol=true}
-  if(ot)for(const k in dm){const d=dm[k];d.ot=d.hol||d.rest?d.h:d.trip?0:Math.max(0,d.h-ot(S.dayG));O+=d.ot}
-  const dk=Object.keys(dm).sort().reverse();
-  return el('div',{class:'card'},el('h2',null,t('每天工时')),
-    name?el('label',null,t('选择保镖'),el('select',{id:'day-g',value:S.dayG,onchange:e=>{S.dayG=e.target.value;render()}},keys.map(k=>el('option',{value:k},name(k))))):null,
-    el('div',{class:'scroll'},el('table',null,el('tr',null,el('th',null,t('日期')),el('th',{class:'n'},t('工时')),ot&&el('th',{class:'n'},t('加班'))),
-      dk.map(k=>el('tr',null,el('td',null,fmtD(dm[k].at)+' ',dm[k].trip&&el('span',{class:'pill'},t('出坡')),dm[k].hol&&el('span',{class:'pill'},t('公共假期 ×2')),dm[k].rest&&!dm[k].hol&&el('span',{class:'pill'},t('休息日'))),el('td',{class:'n'},fh(dm[k].h)),ot&&el('td',{class:'n'},fh(dm[k].ot)))),
-      el('tr',null,el('th',null,t('合计')+' '+dk.length+t(' 天')),el('th',{class:'n'},fh(H)),ot&&el('th',{class:'n'},fh(O))))))}
-function hoursGrid(list,key,name,title){const dm={},gs=[];for(const s of list){const h=hrs(s);if(!h)continue;const k=toLocal(s.in).slice(0,10),g=key(s);if(!gs.includes(g))gs.push(g);(dm[k]=dm[k]||{t:s.in,g:{}}).g[g]=(dm[k].g[g]||0)+h}
-  const days=Object.keys(dm).sort(),tot=g=>days.reduce((a,k)=>a+(dm[k].g[g]||0),0),sum=k=>gs.reduce((a,g)=>a+(dm[k].g[g]||0),0);gs.sort((a,b)=>name(a).localeCompare(name(b)));
-  return el('div',{class:'card'},el('h2',null,(title?title+' · ':'')+t('每位保镖每天的工时')),days.length?el('div',{class:'scroll'},el('table',null,el('tr',null,el('th',null,t('日期')),gs.map(g=>el('th',{class:'n'},name(g))),gs.length>1?el('th',{class:'n'},t('合计')):null),
-    days.map(k=>el('tr',null,el('td',null,fmtD(dm[k].t)),gs.map(g=>el('td',{class:'n'},dm[k].g[g]?fh(dm[k].g[g]):'–')),gs.length>1?el('td',{class:'n'},fh(sum(k))):null)),
-    el('tr',null,el('td',null,el('b',null,t('合计'))),gs.map(g=>el('td',{class:'n'},el('b',null,fh(tot(g))))),gs.length>1?el('td',{class:'n'},el('b',null,fh(gs.reduce((a,g)=>a+tot(g),0)))):null))):el('p',{class:'note'},t('这个月还没有已下班的记录。')),days.length?el('p',{class:'note'},t('未下班的记录不计入工时。')):null)}
-function clientView(){const all=(S.cl&&S.cl.shifts)||[],list=all.filter(s=>ym(s.in)===S.month),open=!!S.preview;
-  const gd=gdays(list,s=>s.jid,s=>s.gid),fx=(S.cj||[]).map(j=>({name:j.name,fee:j.fee,lump:j.lump,n:gdn(gd,j.id),v:j.lump?j.fee:j.fee*gdn(gd,j.id)/dim()})).filter(j=>j.n>0);
-  const h=list.reduce((a,s)=>a+hrs(s),0),hv=list.reduce((a,s)=>a+hrs(s)*(s.rate||0),0),v=hv+fx.reduce((a,j)=>a+j.v,0)+(S.cx||[]).reduce((a,j)=>a+j.v,0),days=new Set(list.filter(s=>hrs(s)).map(s=>toLocal(s.in).slice(0,10))).size;
-  let cg=S.cg||[];if(!cg.length){const m={};for(const s of all){const k=s.gid||s.guard;m[k]=m[k]||{id:k,name:s.guard,pos:'',since:null};if(!s.out)m[k].since=s.in}cg=Object.values(m).sort((a,b)=>a.name.localeCompare(b.name))}
-  const line=(a,sub,b)=>el('div',{class:'item'},el('div',null,a,sub?el('div',{class:'sub'},sub):null),el('span',null,b));
-  return[el('div',{class:'card',id:'c-guards'},el('h2',null,t('您的保镖')),cg.length?el('div',{class:'list'},cg.map(g=>el('div',{class:'item'},el('div',{class:'who2'},face(g,56),el('div',null,el('b',null,g.name),g.pos?el('div',{class:'sub'},g.pos):null,g.since?el('div',{class:'sub'},fmtD(g.since)+' '+fmtT(g.since)+' '+t('开始')):null)),el('span',{class:'pill'+(g.since?'':' off')},g.since?(g.stby?t('待命'):t('在岗')):t('不在岗'))))):el('p',{class:'note'},t('公司还没有为您安排保镖。'))),
-    monthPicker(),
-    el('div',{class:'tiles'},el('div',{class:'tile'},el('small',null,t('服务天数')),el('b',null,days+t(' 天'))),el('div',{class:'tile'},el('small',null,t('本月工时')),el('b',null,fh(h)+t(' 小时')))),
-    el('div',{class:'card',id:'c-bill'},el('h2',null,t('本月费用')),el('div',{id:'c-total',style:'font-size:28px;font-weight:700'},rm(v)),
-      open||S.cdet?el('div',{class:'list'},fx.map(j=>line(j.lump?t('一口价'):t('每位保镖固定月费'),j.lump?'':rm(j.fee)+t('/月 · 每位保镖')+' · '+t('出勤 ')+j.n+t(' 天')+' ÷ '+dim(),rm(j.v))),hv>0?line(t('按工时收费'),fh(h)+t(' 小时'),rm(hv)):null,(S.cx||[]).map(j=>line(t('加班、休息日与公共假期费用'),t('保镖的加班费、休息日和公共假期工资（按您任务的工时计算）。'),rm(j.v)))):null,
-      open?null:el('button',{class:'sm noprint',id:'c-det',onclick:()=>{S.cdet=!S.cdet;render()}},S.cdet?t('收起明细'):t('查看费用明细'))),
-    (()=>{const nm={};for(const s of list)nm[s.gid||s.guard]=s.guard;return hoursGrid(list,s=>s.gid||s.guard,g=>nm[g]||'')})(),
-    el('div',{class:'card',id:'c-rec'},el('h2',null,t('服务记录')),open||S.crec?(list.length?el('div',{class:'list'},list.map(s=>line(s.guard,fmtD(s.in)+t('　')+fmtT(s.in)+' – '+(s.out?fmtT(s.out):t('未下班')),s.out?fh(hrs(s))+t(' 小时'):''))):el('p',{class:'note'},t('这个月没有服务记录。'))):null,
-      open?null:el('button',{class:'sm noprint',id:'c-recbtn',onclick:()=>{S.crec=!S.crec;render()}},S.crec?t('收起明细'):t('查看每一次服务记录'))),
-    el('p',{class:'note'},t('这里只显示您自己任务的记录。'))]}
-/* ---------- 登录 ---------- */
-function loginView(){const ph=el('input',{id:'l-phone',type:'tel',inputmode:'tel',autocomplete:'username',placeholder:'012-345 6789'}),pw=el('input',{id:'l-pass',type:'password',autocomplete:'current-password'}),err=el('p',{class:'err'});
-  const go=async()=>{const p=normPhone(ph.value);if(!p){err.textContent=t('请填写正确的手机号码。');return}err.textContent=t('正在登录…');
-    const r=await sb.auth.signInWithPassword({email:mail(p),password:pw.value});if(r.error){err.textContent=t('手机号码或密码不对。');return}start()};
-  pw.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
-  return[el('div',{class:'card'},el('h2',null,t('登录')),el('label',null,t('手机号码'),ph),el('label',null,t('密码'),pw),err,el('button',{class:'pri',onclick:go},t('登录'))),el('p',{class:'note'},t('安装到手机：在浏览器菜单里选“添加到主屏幕”。'))]}
-function setupView(){const nm=el('input',{id:'u-name',maxlength:40}),ph=el('input',{id:'u-phone',type:'tel',inputmode:'tel',autocomplete:'username',placeholder:'012-345 6789'}),pw=el('input',{id:'u-pass',type:'password',autocomplete:'new-password'}),err=el('p',{class:'err'});
-  const go=async()=>{const p=normPhone(ph.value),n=nm.value.trim();if(!n){err.textContent=t('请填写名称。');return}if(!p){err.textContent=t('请填写正确的手机号码。');return}if(pw.value.length<6){err.textContent=t('密码至少 6 位。');return}
-    err.textContent=t('正在处理…');try{await fn({action:'bootstrap',name:n,phone:p,password:pw.value})}catch(e){err.textContent=emsg(e);return}
-    const r=await sb.auth.signInWithPassword({email:mail(p),password:pw.value});if(r.error){err.textContent=t('操作失败，请再试一次。');return}start()};
-  return[el('div',{class:'card'},el('h2',null,t('首次设置：建立公司管理员账号')),el('label',null,t('管理员姓名'),nm),el('label',null,t('手机号码'),ph),el('label',null,t('登录密码（至少 6 位）'),pw),err,el('button',{class:'pri',onclick:go},t('建立管理员账号')))]}
-function msgView(m,retry){return[el('div',{class:'card'},el('p',{class:'note'},t(m)),retry&&el('button',{onclick:start},t('重试')))]}
-function pwDialog(){overlay(t('修改我的密码'),(sh,close)=>{const cur=el('input',{id:'pw-cur',type:'password',autocomplete:'current-password'}),nw=el('input',{id:'pw-new',type:'password',autocomplete:'new-password',maxlength:60}),nw2=el('input',{id:'pw-new2',type:'password',autocomplete:'new-password',maxlength:60}),err=el('p',{class:'err'});let busy=false;
-  sh.append(el('label',null,t('现在的密码'),cur),el('label',null,t('新密码（至少 6 位）'),nw),el('label',null,t('再输入一次新密码'),nw2),err,el('div',{class:'row'},el('button',{onclick:close},t('取消')),el('button',{class:'pri',id:'pw-save',onclick:async()=>{if(busy)return;
-    if(nw.value.length<6){err.textContent=t('密码至少 6 位。');return}if(nw.value!==nw2.value){err.textContent=t('两次输入的新密码不一样。');return}
-    busy=true;err.textContent=t('正在处理…');try{const r=await sb.auth.signInWithPassword({email:mail(S.prof.phone),password:cur.value});if(r.error){err.textContent=t('现在的密码不对。');busy=false;return}
-      const u=await sb.auth.updateUser({password:nw.value});if(u.error){err.textContent=t('操作失败，请再试一次。');busy=false;return}
-      sh.replaceChildren(el('h2',null,t('修改我的密码')),el('p',null,t('密码已经改好。下次登录请用新密码。')),el('button',{class:'pri',onclick:close},t('关闭')))}catch(e){err.textContent=t('操作失败，请再试一次。')}busy=false}},t('保存'))))})}
-function render(){if(!S.ready)return;S.dirty=false;const a=document.activeElement&&document.activeElement.id==='month';
-  const v=S.view==='login'?loginView():S.view==='setup'?setupView():S.view==='offline'?msgView('无法连接服务器，请检查网络后再试。',true):S.view==='noprofile'?msgView('这个账号还没有开通，请联系公司。'):S.view==='config'?msgView('这个系统还没有设置好，请联系管理员。'):S.isAdmin?adminView():S.me.role==='guard'?guardView():clientView();
-  if(S.view==='app'&&!S.preview&&S.prof&&S.prof.phone)v.push(el('button',{class:'sm',id:'pw-btn',style:'align-self:center',onclick:pwDialog},t('修改我的密码')));
-  app.replaceChildren(...v.filter(Boolean));if(a&&$('#month'))$('#month').focus()}
-async function reload(){if(S.isAdmin)await loadAdmin();else if(S.prof.role==='guard')await loadGuard();else await loadClient()}
-async function refresh(){if(S.view!=='app')return;try{await reload()}catch(e){}render()}
-async function start(){S.ready=false;
-  if(!sb){S.view='config';S.ready=true;chrome();render();return}
-  try{const r=await sb.auth.getSession();const ses=r.data.session;
-    if(!ses){const st=await fn({action:'status'});S.view=st.hasAdmin?'login':'setup';S.isAdmin=false;S.me=null}
-    else{S.uid=ses.user.id;const me=ok(await sb.from('profiles').select('*').eq('id',S.uid).maybeSingle());
-      if(!me||me.active===false)S.view='noprofile';else{S.prof=me;S.isAdmin=me.role==='admin';S.whoName=me.name;await reload();S.view='app'}}
-  }catch(e){S.view='offline'}
-  S.ready=true;chrome();if(S.view==='noprofile')$('#out').hidden=false;render()}
-start();
-const idle=()=>S.view==='app'&&!S.dirty&&!document.querySelector('.ov')&&document.visibilityState==='visible';for(const ev of ['input','change'])document.getElementById('app').addEventListener(ev,e=>{if(e.target.id!=='month')S.dirty=true});
-setInterval(()=>{if(idle())refresh()},60000);
-document.addEventListener('visibilitychange',()=>{if(idle())refresh()});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ===== Data ===== */
+async function loadPublic(){
+  const [m,s]=await Promise.all([sb.from("bk_models").select("*").eq("active",true).order("sort"), sb.from("bk_settings").select("*").eq("id",1).single()]);
+  if(m.error||s.error) throw (m.error||s.error);
+  models=m.data; S=s.data;
+}
+
+/* ===== Router ===== */
+function go(v){ view=v; render(); window.scrollTo(0,0); }
+function render(){
+  $("banner").style.display = "none";
+  document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); if(b.dataset.v==="admin") b.style.display=staffMode?"":"none"; b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
+  $("langbtn").textContent = lang==="zh"?"EN":"中文";
+  $("foot").innerHTML = `<b>M14 Force Sdn Bhd</b> · ${L("保镖与豪华车服务 · 马来西亚","Bodyguard & luxury car services · Malaysia")}<br>SSM: ${S&&S.company_ssm?esc(S.company_ssm):`<i>${L("待填写","to be added")}</i>`}${csNums().length?`<br>${L("客服","Customer service")}: ${csNums().map(n=>`<a href="https://wa.me/${n}" target="_blank" rel="noopener">+${n}</a>`).join(" · ")}`:""}${/(^|\.)m14force\.com$/.test(location.hostname)?`<br><a href="/staff/">${L("员工打卡登录","Staff clock-in")}</a>`:""}`;
+  document.title = "M14 Force "+L("预订","Booking");
+  const app=$("app");
+  if(!S){ app.innerHTML=`<div class="loading">${L("载入中…","Loading…")}</div>`; return; }
+  app.innerHTML = view==="book"?viewBook():view==="mine"?viewMine():viewAdmin();
+}
+
+/* ===== Booking ===== */
+let F, step=1, avail={}, availKey="", done=null, holdRef=null, busy=false;
+function svcLabel(service,guards){ return service==="car"?(guards>0?L("豪华车包车 + 保镖服务","Luxury car + bodyguards"):L("豪华车包车","Luxury car charter")):L("保镖服务","Bodyguard service"); }
+function freshForm(){ return {wantCar:true,wantGuard:false,plan:"hour",days:1,area:"kv",service:"car",model:null,date:addDays(todayStr(),1),time:"10:00",hours:Math.max(4,S.car_min_hours),guards:0,purpose:null,purpose_note:"",pickup:"",dest:"",pax:2,notes:"",name:"",phone:"",email:""}; }
+function minH(){ return F.service==="car"?S.car_min_hours:S.guard_min_hours; }
+function timeOpts(sel){ let o=""; for(let h=0;h<24;h++) for(const m of ["00","30"]){ const v=String(h).padStart(2,"0")+":"+m; o+=`<option ${v===sel?"selected":""}>${v}</option>`; } return o; }
+async function refreshAvail(){
+  const key=F.date+F.time+F.hours; if(key===availKey) return; availKey=key;
+  if(ms(F.date,F.time)<Date.now()){ avail={}; render(); return; }
+  const {data,error}=await sb.rpc("bk_availability",{p_start:iso(F.date,F.time),p_hours:F.hours});
+  if(key!==availKey) return;
+  avail={}; if(!error) data.forEach(r=>avail[r.model]=r.free); else avail=null;
+  if(view==="book"&&step===2) render();
+}
+function viewBook(){
+  if(step===5) return viewDone();
+  const names=[L("选择服务","Service"),L("时间和地点","Time & place"),L("联系资料","Your details"),L("确认并付款","Review & pay")];
+  return `<section class="hero"><div class="wrap"><h1>${L("安全出行，<span>尊贵礼遇</span>","Arrive safely, <span>travel in class</span>")}</h1>
+   <p>${L("专业保镖与豪华 MPV 包车。网上选好车和时间，转账付款后上传付款单，我们核对后联系您确认。","Professional bodyguards and luxury MPV charter. Choose online, pay by bank transfer, upload the receipt, and we confirm with you.")}</p></div></section>
+   <div class="wrap"><div class="steps">${names.map((n,i)=>`<div class="${i+1===step?"on":i+1<step?"done":""}">${i+1}. ${n}</div>`).join("")}</div>
+   ${step===1?promoBox():""}${step===1?stepService():step===2?stepDetails():step===3?stepContact():stepReview()}${helpBox()}</div>`;
+}
+function stepService(){
+  const minRate=Math.min(...models.map(m=>Number(m.rate_hour))), dr=models.map(m=>Number(m.day_rate)).filter(x=>x>0), minDay=dr.length?Math.min(...dr):0;
+  const carPics=[...new Set(models.flatMap(m=>m.photos||[]))];
+  return `<div class="card"><h2>${L("您需要什么服务？","What do you need?")}</h2>
+   <p class="note" style="margin-top:-6px">${L("可以只选一项，也可以两项都选（豪华车 + 保镖，一次预订、一次付款）。","Pick one, or both (luxury car + bodyguards in one booking and one payment).")}${Number(S.sst_pct)>0?" "+L(`以下价格另加 SST ${+S.sst_pct}%。`,`Prices below are before ${+S.sst_pct}% SST.`):""}</p><div class="grid g2">
+   <button class="opt ${F.wantCar?"sel":""}" data-act="svc" data-v="car">${pics(carPics,L("豪华车","Luxury car"))}<div class="in">
+    <div class="t">${L("豪华车包车","Luxury car charter")}</div><div class="s">${L(`Alphard / Vellfire 附专业司机，按小时计，最少 ${S.car_min_hours} 小时。可加保镖。`,`Alphard / Vellfire with professional driver, by the hour, minimum ${S.car_min_hours} hours. Bodyguards can be added.`)}</div>
+    <div class="p">${L("从","From")} ${money(minRate)} <small>/ ${L("小时","hour")}${minDay?` · ${L("包天","or")} ${money(minDay)} / ${L("天","day")}`:""}</small></div>${F.wantCar?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
+   <button class="opt ${F.wantGuard?"sel":""}" data-act="svc" data-v="guard">${pics(S.guard_photos,L("保镖","Bodyguard"))}<div class="in">
+    <div class="t">${L("保镖服务","Bodyguard service")}</div><div class="s">${L("专业保镖随行，适合商务行程、活动和贵宾接待。","Professional bodyguards for business trips, events and VIP guests.")}</div>
+    <div class="p">${money(S.guard_shift)} <small>/ ${L(`人 / ${S.guard_shift_hours} 小时，加时每小时 ${money(S.guard_ot)}`,`person / ${S.guard_shift_hours}h, ${money(S.guard_ot)} per extra hour`)}${gNight("kv")!=null?` · ${L("过夜","overnight")} ${money(gNight("kv"))} + ${money(gRet("kv"))}`:""}</small></div>${F.wantGuard?`<span class="tag ok">✓ ${L("已选","Selected")}</span>`:""}</div></button>
+  </div><div class="actions"><span></span><button class="btn" data-act="to2">${L("下一步","Next")}</button></div></div>`;
+}
+function guardPlans(){
+  const pl=F.plan, chip=(v,t)=>{ const ok=gPlanAny(v); return `<button class="${pl===v?"sel":""}" data-act="plan" data-v="${v}" ${ok?"":"disabled"} ${ok?"":'style="opacity:.45"'}>${t}${ok?"":` · ${L("价格待定","price coming")}`}</button>`; };
+  const ok=gPlanOk(pl,F.area), otl=L(`超过的时间按保镖打卡算，每小时 ${money(S.guard_ot)}，事后收。`,`Time past that is counted from the bodyguard's clock-in at ${money(S.guard_ot)} an hour and collected afterwards.`);
+  return `<h3>${L("计费方式","How to book")}</h3><div class="chips">${chip("day",L(`按天（每天 ${S.guard_shift_hours} 小时）`,`By the day (${S.guard_shift_hours} h a day)`))}${chip("night",L("过夜","Overnight"))}</div>
+   <div class="chips" style="margin-top:8px"><button class="${F.area!=="out"?"sel":""}" data-act="area" data-v="kv">${L("吉隆坡区","Klang Valley")}</button><button class="${F.area==="out"?"sel":""}" data-act="area" data-v="out">${L("出坡 / 外坡","Outstation")}</button></div>
+   <p class="note">${!ok?`<span style="color:var(--warn)">${L("这个选项的价格还没设定，请联络客服。","The price for this option isn't set yet. Please contact customer service.")}</span>`
+     :pl==="night"?L(`过夜算 2 天，每位保镖：第1天过夜 ${money(gNight(F.area))}，第2天回程 ${money(gRet(F.area))}。头 24 小时加回程 ${S.guard_shift_hours} 小时包在里面，`,`Overnight counts as 2 days, per bodyguard: night ${money(gNight(F.area))}, return day ${money(gRet(F.area))}. That covers the first 24 hours plus ${S.guard_shift_hours} hours on the return day. `)+otl
+     :L(`每位保镖每天 ${money(gDay(F.area))}，包 ${S.guard_shift_hours} 小时。`,`${money(gDay(F.area))} per bodyguard per day, for up to ${S.guard_shift_hours} hours. `)+otl}</p>`;
+}
+function stepDetails(){
+  const s=ms(F.date,F.time), e=s+F.hours*3600000;
+  refreshAvail();
+  const cars = F.service==="car" ? `<h3>${L("选择车型","Choose a car")}</h3><div class="grid g3">${models.map(m=>{
+     const free=avail?avail[m.code]:undefined, known=free!==undefined, ok=!known||free>0;
+     return `<button class="opt ${F.model===m.code?"sel":""} ${ok?"":"dis"}" data-act="model" data-v="${esc(m.code)}" ${ok?"":"disabled"}>${pics(m.photos,L(m.name_zh,m.name_en))}<div class="in">
+      <div class="t">${esc(L(m.name_zh,m.name_en))}</div><div class="s">${L("最多","Up to")} ${m.seats} ${L("位乘客","passengers")}</div>
+      <div class="p">${F.plan==="day"&&m.day_rate?`${money(m.day_rate)} <small>/ ${L("天","day")}</small>`:`${money(m.rate_hour)} <small>/ ${L("小时","hour")}${m.day_rate?` · ${money(m.day_rate)} / ${L("天","day")}`:""}</small>`}</div>
+      <span class="tag ${!known?"":ok?"ok":"no"}">${!known?L("查询中…","Checking…"):ok?L(`这个时间有 ${free} 辆空车`,`${free} available at this time`):L("这个时间已订满","Fully booked at this time")}</span></div></button>`;}).join("")}</div>` : "";
+  return `<div class="card"><h2>${L("时间和地点","Time & place")}</h2>
+   <h3 style="margin-top:0">${L("用途","Purpose")}</h3>
+   <div class="chips">${Object.keys(PURPOSES).map(k=>`<button class="${F.purpose===k?"sel":""}" data-act="purpose" data-v="${k}">${purposeName(k)}</button>`).join("")}</div>
+   ${F.purpose?`<div style="margin-top:10px"><label class="f">${F.purpose==="other"?L("请说明用途（必填）","Please describe (required)"):L("补充说明（可选，例如航班号、活动名称）","Details (optional, e.g. flight number, event name)")}</label><input id="pnote" value="${esc(F.purpose_note)}" maxlength="300"></div>`:""}
+   ${F.service==="car"?`<h3>${L("计费方式","How to book")}</h3>
+   <div class="chips"><button class="${F.plan!=="day"?"sel":""}" data-act="plan" data-v="hour">${L("按小时","By the hour")}</button><button class="${F.plan==="day"?"sel":""}" data-act="plan" data-v="day">${L("包天","By the day")}</button></div>
+   <div class="chips" style="margin-top:8px"><button class="${F.area!=="out"?"sel":""}" data-act="area" data-v="kv">${L(`吉隆坡区 · 每天含 ${S.day_hours_kv} 小时`,`Klang Valley · up to ${S.day_hours_kv} h a day`)}</button><button class="${F.area==="out"?"sel":""}" data-act="area" data-v="out">${L(`出外坡 · 每天含 ${S.day_hours_out} 小时`,`Outstation · up to ${S.day_hours_out} h a day`)}</button></div>
+   <p class="note">${F.plan==="day"?L(`包天价每天一个价钱，车和司机最多用 ${dayCap(F.area)} 小时；超过的时间按每小时价钱另算，由客服确认。`,`A day is one price for up to ${dayCap(F.area)} hours of car and driver. Extra hours are charged at the hourly rate, confirmed by customer service.`)
+     :L("按小时计算；如果按小时比包天贵，系统会自动用较便宜的包天价。","Charged by the hour; if that comes to more than a day rate, the cheaper day rate is used automatically.")}</p>`:guardPlans()}
+   <h3>${L("日期和时间","Date & time")}</h3>
+   <div class="grid g3">
+    <div><label class="f">${L("日期","Date")}</label><input type="date" id="date" value="${F.date}" min="${todayStr()}"></div>
+    <div><label class="f">${L("开始时间","Start time")}</label><select id="time">${timeOpts(F.time)}</select></div>
+    ${F.plan==="night"?`<div><label class="f">${L("天数","Days")}</label><div class="stepper"><span>2</span></div></div>`
+     :F.plan==="day"?`<div><label class="f">${L("天数（1 到 7 天）","Days (1 to 7)")}</label><div class="stepper"><button data-act="d-">−</button><span>${F.days}</span><button data-act="d+">+</button></div></div>`
+     :`<div><label class="f">${L(`时长（小时，最少 ${minH()}）`,`Hours (min ${minH()})`)}</label><div class="stepper"><button data-act="h-">−</button><span>${F.hours}</span><button data-act="h+">+</button></div></div>`}
+   </div>
+   <p class="note">${L("结束时间","Ends")}: ${fmt(e)}</p>
+   ${cars}
+   <h3>${F.service==="car"&&!F.wantGuard?L("加保镖（人数，可选）","Add bodyguards (optional)"):L("保镖人数","Number of bodyguards")}</h3>
+   <div class="stepper"><button data-act="g-">−</button><span>${F.guards}</span><button data-act="g+">+</button></div>
+   ${F.guards>0&&F.service==="car"&&!(F.plan==="day"&&gDay(F.area)!=null)?`<p class="note">${L(`每位保镖 ${money(S.guard_shift)} 包 ${S.guard_shift_hours} 小时，超过的每小时加 ${money(S.guard_ot)}。`,`Each bodyguard is ${money(S.guard_shift)} for up to ${S.guard_shift_hours} hours, plus ${money(S.guard_ot)} per extra hour.`)}</p>`:""}
+   <h3>${L("地点","Location")}</h3>
+   <div class="grid g2">
+    <div><label class="f">${F.service==="car"?L("接载地点","Pickup location"):L("服务地点","Service location")}</label><input id="pickup" maxlength="300" value="${esc(F.pickup)}" placeholder="${L("例如：KLIA 1、酒店名称、地址","e.g. KLIA 1, hotel, address")}"></div>
+    <div><label class="f">${F.service==="car"?L("目的地","Destination"):L("行程 / 目的地（可选）","Route / destination (optional)")}</label><input id="dest" maxlength="300" value="${esc(F.dest)}"></div>
+    ${F.service==="car"?`<div><label class="f">${L("乘客人数","Passengers")}</label><input id="pax" type="number" min="1" max="7" value="${F.pax}"></div>`:""}
+    <div><label class="f">${L("其他备注（可选）","Other notes (optional)")}</label><textarea id="notes" maxlength="1000">${esc(F.notes)}</textarea></div>
+   </div>
+   <div class="err" id="err"></div>
+   <div class="actions"><button class="btn ghost" data-act="to1">${L("上一步","Back")}</button><button class="btn" data-act="to3">${L("下一步","Next")}</button></div></div>`;
+}
+function readDetails(){ for(const [id,k] of [["pnote","purpose_note"],["pickup","pickup"],["dest","dest"],["notes","notes"]]) if($(id)) F[k]=$(id).value; if($("pax")) F.pax=+$("pax").value||null; }
+function toContact(){
+  readDetails(); const err=$("err"), s=ms(F.date,F.time);
+  if(!F.purpose) return err.textContent=L("请选择用途。","Please choose the purpose.");
+  if(F.purpose==="other"&&!F.purpose_note.trim()) return err.textContent=L("请说明用途。","Please describe the purpose.");
+  if(s<Date.now()) return err.textContent=L("开始时间已经过了，请选择以后的时间。","That start time has passed. Please pick a later time.");
+  if(F.service==="car"&&!F.model) return err.textContent=L("请选择车型。","Please choose a car.");
+  if(F.service==="car"&&avail&&avail[F.model]===0) return err.textContent=L("这个车型在这个时间已订满。","That car is fully booked at this time.");
+  if(!F.pickup.trim()) return err.textContent=L("请填写地点。","Please enter the location.");
+  step=3; render();
+}
+function stepContact(){
+  if(!cust.checked){ checkCust().then(render); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  if(!cust.profile&&!F.guest&&!F.auth) return `<div class="card"><h2>${L("联系资料","Your details")}</h2>
+   <p class="note">${L("要注册会员，还是以访客继续？会员有时会有专属优惠。","Sign up as a member, or continue as a guest? Members sometimes get special promotions.")}</p>
+   <div class="grid g2"><button class="opt" data-act="custpick" data-v="signup"><div class="in"><div class="t">${L("注册 / 登入会员","Sign up / sign in")}</div><div class="s">${L("在一个地方看所有预订，享会员优惠。","See all your bookings in one place and get member promotions.")}</div></div></button>
+   <button class="opt" data-act="custpick" data-v="guest"><div class="in"><div class="t">${L("以访客继续","Continue as guest")}</div><div class="s">${L("不用帐号。用预订编号和手机号码查看预订。","No account. Look up your booking with its number and your phone.")}</div></div></button></div>
+   <div class="actions"><button class="btn ghost" data-act="to2b">${L("上一步","Back")}</button><span></span></div></div>`;
+  if(!cust.profile&&F.auth) return authBox()+`<div class="actions"><button class="btn ghost" data-act="to2b">${L("上一步","Back")}</button><button class="btn ghost" data-act="custpick" data-v="guest">${L("改为以访客继续","Continue as guest instead")}</button></div>`;
+  if(cust.profile){ F.name=F.name||cust.profile.name; F.phone=F.phone||("+"+cust.profile.phone); F.email=F.email||cust.profile.email||""; }
+  const who=cust.profile?`<p class="note">${L("会员：","Member: ")}<b style="color:var(--ink)">${esc(cust.profile.name)}</b> · ${L("这个预订会存进您的会员帐号。","This booking is saved to your account.")} <a href="#" data-act="custout">${L("登出","Sign out")}</a></p>`
+    :`<p class="note">${L("以访客预订。","Booking as a guest.")} <a href="#" data-act="custpick" data-v="signup">${L("改为注册 / 登入会员","Sign up or sign in instead")}</a></p>`;
+  return `<div class="card"><h2>${L("联系资料","Your details")}</h2>${who}<div class="grid g2">
+   <div><label class="f">${L("姓名","Full name")}</label><input id="name" maxlength="120" autocomplete="name" value="${esc(F.name)}"></div>
+   <div><label class="f">${L("手机号码（WhatsApp）","Phone (WhatsApp)")}</label><input id="phone" type="tel" maxlength="40" autocomplete="tel" value="${esc(F.phone)}" placeholder="+60 12-345 6789"></div>
+   <div><label class="f">${L("电邮（可选）","Email (optional)")}</label><input id="email" type="email" maxlength="160" autocomplete="email" value="${esc(F.email)}"></div>
+  </div><div class="err" id="err"></div>
+  <div class="actions"><button class="btn ghost" data-act="to2b">${L("上一步","Back")}</button><button class="btn" data-act="to4">${L("下一步","Next")}</button></div></div>`;
+}
+function readContact(){ if(!$("name")) return; F.name=$("name").value; F.phone=$("phone").value; F.email=$("email").value; }
+function toReview(){
+  readContact(); const err=$("err");
+  if(!F.name.trim()) return err.textContent=L("请填写姓名。","Please enter your name.");
+  if(F.phone.replace(/\D/g,"").length<9) return err.textContent=L("请填写正确的手机号码。","Please enter a valid phone number.");
+  step=4; render();
+}
+function summary(b){
+  return `<dl class="sum">
+   <dt>${L("服务","Service")}</dt><dd>${svcLabel(b.service,b.guards)}</dd>
+   ${(b.service==="car"&&b.area)||(b.plan&&b.plan!=="hour")?`<dt>${L("方案","Plan")}</dt><dd>${planLabel(b)}${b.area?" · "+areaName(b.area):""}</dd>`:""}
+   <dt>${L("用途","Purpose")}</dt><dd>${esc(purposeName(b.purpose))}${b.purpose_note?" · "+esc(b.purpose_note):""}</dd>
+   ${b.model?`<dt>${L("车型","Car")}</dt><dd>${esc(modelName(b.model))}</dd>`:""}
+   ${b.guards>0?`<dt>${L("保镖","Bodyguards")}</dt><dd>${b.guards}</dd>`:""}
+   <dt>${L("时间","Time")}</dt><dd>${fmt(b.s)} – ${hhmm(b.e)} (${b.hours} ${L("小时","h")})</dd>
+   <dt>${b.service==="car"?L("接载","Pickup"):L("地点","Location")}</dt><dd>${esc(b.pickup)}</dd>
+   ${b.dest?`<dt>${L("目的地","Destination")}</dt><dd>${esc(b.dest)}</dd>`:""}
+   ${b.notes?`<dt>${L("备注","Notes")}</dt><dd>${esc(b.notes)}</dd>`:""}
+   <dt>${L("联系人","Contact")}</dt><dd>${esc(b.name)} · ${esc(b.phone)}</dd></dl>`;
+}
+let quote=null, quoteKey="";
+function needQuote(){
+  const k=[F.service,F.model,F.hours,F.guards,F.code||"",cust.profile?cust.profile.user_id:"",F.plan,F.days,F.area].join("|");
+  if(k===quoteKey) return; quoteKey=k; quote=null;
+  sb.rpc("bk_quote",{p_service:F.service,p_model:F.service==="car"?F.model:null,p_hours:F.hours,p_guards:F.guards,p_code:F.code||null,
+    p_area:F.service==="car"||F.plan!=="hour"?F.area:null,p_plan:F.plan,p_days:F.plan==="day"?F.days:null})
+    .then(({data})=>{ if(quoteKey===k){ quote=data; render(); } });
+}
+function stepReview(){
+  needQuote();
+  const p0=priceOf(F); if(p0.total==null) return `<div class="card"><p class="err">${L("这个选项的价格还没设定，请回上一步选别的方式或联络客服。","The price for this option isn't set yet. Go back and pick another option, or contact customer service.")}</p><div class="actions"><button class="btn ghost" data-act="to3b">${L("上一步","Back")}</button></div></div>`;
+  const s=ms(F.date,F.time), disc=quote?Number(quote.discount)||0:0, rate=quote?Number(quote.sst_pct):Number(S.sst_pct||0);
+  const sub=p0.total-disc, tax=quote?Number(quote.sst):Math.round(sub*rate)/100;
+  const lines=[...p0.lines]; if(disc>0) lines.push([L("优惠：","Promotion: ")+(quote.promo||""),-disc]);
+  if(tax>0){ lines.push([L("小计","Subtotal"),sub,1]); lines.push([`SST ${+rate}%`,tax]); }
+  const p={lines,total:quote?Number(quote.total):sub+tax};
+  return `<div class="card"><h2>${L("确认预订","Review your booking")}</h2>${summary({...F,s,e:s+F.hours*36e5})}
+   <h3>${L("价格","Price")}</h3><div class="lines">${p.lines.map(([t,a,sep])=>`<div${sep?' style="border-top:1px solid var(--line);padding-top:6px;margin-top:4px"':""}><span>${esc(t)}</span><span>${a<0?"− "+money(-a):money(a)}</span></div>`).join("")}</div>
+   <div class="total"><span>${L("总额（预先付款）","Total (paid upfront)")}</span><b>${money(p.total)}</b></div>
+   <form id="codef" class="row" style="margin-top:10px"><input id="pcode" maxlength="20" placeholder="${L("优惠码（如有）","Promo code (if any)")}" value="${esc(F.code||"")}" style="flex:1;min-width:160px;text-transform:uppercase"><button class="btn ghost sm">${L("使用","Apply")}</button></form>
+   ${F.code&&quote&&quote.code_ok===false?`<p class="err">${L("优惠码无效或已过期。","That promo code isn't valid or has ended.")}</p>`:F.code&&quote&&quote.code_ok?`<p class="note" style="color:#9fe0bd">${L("优惠码已使用。","Promo code applied.")}</p>`:""}
+   ${!cust.profile?`<p class="note">${L("会员有时有专属优惠。","Members sometimes get special promotions.")} <a href="#" data-act="custpick" data-v="signup">${L("注册 / 登入","Sign up / sign in")}</a></p>`:""}
+   <p class="note">${L(`按“下一步”后会为您保留 ${S.hold_min} 分钟。请在这段时间内转账到公司户口，并上传付款单。我们核对后通过 WhatsApp 确认。`,`After you press Next we hold it for ${S.hold_min} minutes. Transfer to our company account in that time and upload the receipt. We confirm on WhatsApp once checked.`)}</p>
+   <div class="err" id="err"></div>
+   <div class="actions"><button class="btn ghost" data-act="to3b">${L("上一步","Back")}</button><button class="btn" data-act="create" ${busy?"disabled":""}>${L("下一步：付款","Next: payment")}</button></div></div>`;
+}
+async function createBooking(){
+  if(busy) return; busy=true; render();
+  const {data,error}=await sb.rpc("bk_create",{p_service:F.service,p_model:F.service==="car"?F.model:null,p_start:iso(F.date,F.time),p_hours:F.hours,p_guards:F.guards,
+    p_pickup:F.pickup,p_dest:F.dest,p_pax:F.service==="car"?F.pax:null,p_notes:F.notes,p_name:F.name,p_phone:F.phone,p_email:F.email,p_purpose:F.purpose,p_purpose_note:F.purpose_note,p_promo_code:F.code||null,
+    p_area:F.service==="car"||F.plan!=="hour"?F.area:null,p_plan:F.plan,p_days:F.plan==="day"?F.days:null});
+  busy=false; render();
+  if(error){ $("err").textContent=errText(error); availKey=""; return; }
+  holdRef={ref:data.ref,phone:F.phone,total:data.total,until:data.hold_until,token:data.upload_token};
+  openPay();
+}
+/* ===== Payment: bank transfer + receipt upload ===== */
+function openPay(){
+  const bankOk = S.bank_name && S.bank_account_no;
+  $("modal").innerHTML=`<div class="modal"><div class="box" style="max-height:90vh;overflow:auto">
+   <h2 style="font-family:var(--head);margin:0 0 4px">${L("转账付款","Pay by bank transfer")} ${money(holdRef.total)}</h2>
+   <p class="note">${L("预订编号","Booking")} <b style="color:var(--ink)">${esc(holdRef.ref)}</b> · ${L("保留到","held until")} ${hhmm(holdRef.until)}</p>
+   ${bankOk?`<div class="bank"><div class="note">${L("银行","Bank")}</div><b>${esc(S.bank_name)}</b>
+     <div class="note" style="margin-top:6px">${L("户口名称","Account name")}</div><b>${esc(S.bank_account_name||"")}</b>
+     <div class="note" style="margin-top:6px">${L("户口号码","Account number")}</div><b style="letter-spacing:.05em">${esc(S.bank_account_no)}</b>
+     ${S.duitnow_qr?`<div><img src="${esc(photoUrl(S.duitnow_qr))}" alt="DuitNow QR"></div>`:""}</div>
+     <p class="note">${L(`请转 ${money(holdRef.total)}，备注写预订编号 ${holdRef.ref}。转好后上传付款单（截图或 PDF）。`,`Transfer ${money(holdRef.total)} with reference ${holdRef.ref}, then upload the receipt (screenshot or PDF).`)}</p>`
+    :`<p class="err">${L("公司户口资料还没设置好，请先联系我们。","Our bank details aren't set up yet. Please contact us.")}</p>`}
+   <label class="f" for="rcpt">${L("付款单","Receipt")}</label><input id="rcpt" type="file" accept="image/*,application/pdf">
+   <div class="err" id="perr"></div>
+   <div class="row" style="justify-content:space-between;margin-top:8px"><button class="btn ghost" data-act="paylater">${L("稍后上传","Upload later")}</button>
+   <button class="btn" data-act="upload">${L("上传付款单","Upload receipt")}</button></div>${helpBox()}</div></div>`;
+}
+async function uploadReceipt(){
+  const f=$("rcpt").files[0], perr=$("perr");
+  if(!f) return perr.textContent=L("请先选择付款单。","Please choose the receipt first.");
+  if(f.size>10485760) return perr.textContent=L("文件太大（最多 10MB）。","File too large (max 10 MB).");
+  const btn=document.querySelector('[data-act="upload"]'); btn.disabled=true; perr.textContent=L("上传中…","Uploading…");
+  const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"jpg";
+  const path=`${holdRef.token}/${Date.now()}.${ext}`;
+  const up=await sb.storage.from(RECEIPTS).upload(path,f,{contentType:f.type||"application/octet-stream",upsert:false});
+  if(up.error){ btn.disabled=false; return perr.textContent=errText(up.error); }
+  const {error}=await sb.rpc("bk_receipt_submit",{p_ref:holdRef.ref,p_phone:holdRef.phone,p_path:path});
+  if(error){ btn.disabled=false; return perr.textContent=errText(error); }
+  closeModal(); done={ref:holdRef.ref,paid:true}; step=5; view="book"; myList=null; render();
+}
+function payLater(){ closeModal(); done={ref:holdRef.ref,paid:false}; step=5; render(); }
+function closeModal(){ $("modal").innerHTML=""; }
+function viewDone(){
+  return `<div class="wrap" style="padding-top:30px"><div class="card" style="text-align:center">
+   <p class="note">${L("您的预订编号","Your booking number")}</p><div class="ref">${esc(done.ref)}</div>
+   <p><span class="st ${done.paid?"receipt_uploaded":"pending_payment"}">${statusLabel(done.paid?"receipt_uploaded":"pending_payment")}</span></p>
+   <p>${done.paid?L("付款单收到了！我们核对后会通过 WhatsApp 确认您的预订。","Receipt received! We'll check it and confirm your booking on WhatsApp.")
+     :L(`还没有上传付款单。请在 ${hhmm(holdRef.until)} 前到“我的预订”上传，否则预订会自动取消。`,`No receipt yet. Upload it under “My booking” before ${hhmm(holdRef.until)}, or the booking is released.`)}</p>
+   <p class="note">${L("请保存预订编号，可在“我的预订”查看状态。","Keep this number to check your status under “My booking”.")}</p>
+   <button class="btn" data-act="again">${L("再预订一次","Make another booking")}</button></div>${helpBox()}</div>`;
+}
+
+/* ===== My booking ===== */
+let mine=null, mineQ={ref:"",phone:""}, mineErr="";
+/* ===== Members ===== */
+let cust={checked:false,profile:null}, custMode="login", custMsg="", promos=null, myList=null;
+async function checkCust(){
+  const {data:{session}}=await sb.auth.getSession();
+  let prof=null;
+  if(session){ const {data}=await sb.from("bk_customers").select("*").eq("user_id",session.user.id).maybeSingle(); prof=data||null; }
+  cust={checked:true,profile:prof}; promos=null; myList=null; quoteKey="";
+  if(prof){ F.name=F.name||prof.name; F.phone=F.phone||("+"+prof.phone); F.email=F.email||prof.email||""; }
+}
+async function loadPromos(){ const {data}=await sb.rpc("bk_current_promos"); promos=data||[]; render(); }
+const svcName=x=>x==="car"?L("包车","car charter"):L("保镖","bodyguards");
+function promoLine(p){ const off=p.kind==="percent"?`${+p.value}% ${L("折扣","off")}`:`${L("减","")} RM ${+p.value}${L(""," off")}`;
+  return `<b>${esc(p.name)}</b> · ${off} · ${p.services.map(svcName).join(" / ")}${p.ends_on?` · ${L("到","until")} ${esc(p.ends_on)}`:""}`; }
+function promoBox(){
+  if(!cust.checked){ checkCust().then(render); return ""; }
+  if(promos===null){ loadPromos(); return ""; }
+  if(!promos.length) return "";
+  return `<div class="card promo" style="margin-bottom:14px"><h3 style="margin:0 0 6px">${L("现有优惠","Current promotions")}</h3>
+   ${promos.map(p=>`<div class="meta">${promoLine(p)}${p.members_only?` <span class="tag mem">${L("会员","Members")}</span>`:""}</div>`).join("")}
+   <p class="note" style="margin:6px 0 0">${L("符合的优惠会在确认页自动扣除。","Matching promotions come off automatically on the review page.")}</p></div>`;
+}
+function authBox(){
+  const su=custMode==="signup";
+  return `<div class="card"><h2>${su?L("注册会员","Sign up"):L("会员登入","Member sign in")}</h2>
+   <p class="note">${L("会员可以在一个地方看所有预订，有时还有会员优惠。","Members see all their bookings in one place and sometimes get member promotions.")}</p>
+   <form id="custf">${su?`<label class="f">${L("姓名","Full name")}</label><input id="cu_name" maxlength="120" autocomplete="name" value="${esc(F.name||"")}">`:""}
+   <label class="f" style="margin-top:10px">${L("手机号码（WhatsApp）","Phone (WhatsApp)")}</label><input id="cu_phone" type="tel" autocomplete="tel" value="${esc(F.phone||"")}" placeholder="+60 12-345 6789">
+   ${su?`<label class="f" style="margin-top:10px">${L("电邮（可选）","Email (optional)")}</label><input id="cu_email" type="email" maxlength="160" autocomplete="email" value="${esc(F.email||"")}">`:""}
+   <label class="f" style="margin-top:10px">${L("密码","Password")}${su?L("（最少 6 个字）"," (at least 6 characters)"):""}</label><input id="cu_pw" type="password" autocomplete="${su?"new-password":"current-password"}">
+   ${su?`<label class="chk"><input id="cu_mk" type="checkbox"><span>${L("我愿意通过 WhatsApp 或电邮收到 M14 Force 的优惠消息。可以随时在“我的预订”取消。","I'd like to get M14 Force promotions by WhatsApp or email. I can turn this off any time under “My booking”.")}</span></label>`:""}
+   <div class="err" id="cuerr">${esc(custMsg)}</div>
+   <button class="btn" style="margin-top:12px;width:100%">${su?L("注册","Sign up"):L("登入","Sign in")}</button></form>
+   <p class="note" style="margin-top:10px">${su?L("已经是会员？","Already a member? "):L("还不是会员？","Not a member yet? ")}<a href="#" data-act="custmode" data-v="${su?"login":"signup"}">${su?L("登入","Sign in"):L("注册","Sign up")}</a>${su?"":` · ${L("忘记密码请联系客服。","Forgot your password? Contact customer service.")}`}</p></div>`;
+}
+const custErr=c=>({exists:L("这个手机号码已经注册了，请直接登入。","This phone number is already registered. Please sign in."),phone:L("请填写正确的手机号码。","Please enter a valid phone number."),
+  name:L("请填写姓名。","Please enter your name."),password:L("密码最少 6 个字。","Password needs at least 6 characters."),email:L("电邮格式不对。","That email doesn't look right."),
+  busy:L("现在注册的人太多，请过几分钟再试。","Too many sign-ups right now. Please try again in a few minutes.")})[c]||L("出错了，请再试一次。","Something went wrong. Please try again.");
+async function loadMy(){ const [a,r]=await Promise.all([sb.rpc("bk_my_bookings"),sb.rpc("bk_my_receipts")]); myList=a.error?[]:(a.data||[]); myRc=r.error?[]:(r.data||[]); render(); }
+function myCard(b,i){ const s=Date.parse(b.start_at), e=Date.parse(b.end_at);
+  return `<div class="bk"><div class="top"><div><div class="who">${esc(b.ref)}</div><div class="meta">${fmt(s)} – ${hhmm(e)} · ${b.hours}${L("小时","h")}</div></div>
+   <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.discount)>0?` · ${L("已省","saved")} ${money(b.discount)}`:""}</div></div></div>
+   <div class="meta">${b.service==="car"?esc(modelName(b.model)):L("保镖服务","Bodyguard service")}${b.guards>0?` · ${L("保镖","Bodyguards")} ${b.guards}`:""} · ${esc(purposeName(b.purpose))}</div>
+   <div class="meta">${esc(b.pickup)}${b.destination?" → "+esc(b.destination):""}</div>
+   ${b.ot_status==="owed"?`<p class="note" style="color:var(--warn)">${L("保镖加班费待付：","Bodyguard overtime to pay: ")}<b>${money((+b.ot_amount||0)+(+b.ot_sst||0))}</b> (${L("加班","overtime")} ${+b.ot_hours} ${L("小时","h")}, ${L("含","incl.")} SST). ${L("请转账到同一个户口，然后把收据发给客服。","Please transfer to the same account and send the receipt to customer service.")}</p>`:b.ot_status==="paid"?`<p class="note">${L("保镖加班费已收：","Bodyguard overtime paid: ")}${money((+b.ot_amount||0)+(+b.ot_sst||0))} (${L("加班","overtime")} ${+b.ot_hours} ${L("小时","h")})</p>`:""}
+   ${(()=>{ const l=(myRc||[]).filter(r=>r.ref===b.ref); if(!l.length) return ""; rcPick["my"+i]=l; return `<div class="acts">${rcButtons(l,"my"+i)}</div>`; })()}
+   ${b.status==="pending_payment"?`<div class="acts"><span class="note">${L("请在","Upload before")} ${hhmm(b.hold_until)} ${L("前上传付款单。","to keep it.")}</span><button class="btn sm" data-act="mypay" data-i="${i}">${L("付款 / 上传付款单","Pay / upload receipt")}</button></div>`:""}</div>`; }
+function memberPanel(){
+  if(myList===null){ loadMy(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  const p=cust.profile;
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${L("您好，","Hi, ")}${esc(p.name)}</h2><button class="btn ghost sm" data-act="custout">${L("登出","Sign out")}</button></div>
+   <label class="chk"><input id="mkchk" type="checkbox" ${p.marketing_ok?"checked":""}><span>${L("通过 WhatsApp 或电邮收到 M14 Force 的优惠消息","Get M14 Force promotions by WhatsApp or email")}</span></label>
+   <h3>${L("我的所有预订","All my bookings")}</h3>${myList.length?myList.map(myCard).join(""):`<p class="note">${L("还没有预订。","No bookings yet.")}</p>`}</div>`;
+}
+function viewMine(){
+  if(!cust.checked){ checkCust().then(render); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  let res="";
+  if(mine){ const b=mine, s=Date.parse(b.start_at), e=Date.parse(b.end_at);
+    res=`<div class="card"><div class="row" style="justify-content:space-between"><div class="ref" style="font-size:26px">${esc(b.ref)}</div><span class="st ${b.status}">${statusLabel(b.status)}</span></div>
+     ${summary({service:b.service,purpose:b.purpose,purpose_note:b.purpose_note,model:b.model,guards:b.guards,s,e,hours:b.hours,pickup:b.pickup,dest:b.destination,notes:b.notes,name:b.customer_name,phone:b.phone})}
+     <div class="total"><span>${L("金额","Amount")}</span><b>${money(b.price)}</b></div>
+     ${b.ot_status==="owed"?`<p class="note" style="color:var(--warn)">${L("保镖加班费待付：","Bodyguard overtime to pay: ")}<b>${money((+b.ot_amount||0)+(+b.ot_sst||0))}</b> (${L("加班","overtime")} ${+b.ot_hours} ${L("小时","h")}, ${L("含","incl.")} SST). ${L("请转账到同一个户口，然后把收据发给客服。","Please transfer to the same account and send the receipt to customer service.")}</p>`:b.ot_status==="paid"?`<p class="note">${L("保镖加班费已收：","Bodyguard overtime paid: ")}${money((+b.ot_amount||0)+(+b.ot_sst||0))} (${L("加班","overtime")} ${+b.ot_hours} ${L("小时","h")})</p>`:""}
+     ${b.status==="pending_payment"?`<div class="actions"><span class="note">${L("请在","Upload before")} ${hhmm(b.hold_until)} ${L("前转账并上传付款单。","to keep it.")}</span><button class="btn" data-act="minepay">${L("付款 / 上传付款单","Pay / upload receipt")}</button></div>`:""}
+     ${b.status==="receipt_uploaded"?`<p class="note">${L("付款单已收到，我们核对后会通过 WhatsApp 确认。","Receipt received. We'll confirm on WhatsApp once checked.")}</p>`:""}
+     ${mineRc.length?`<div class="acts" style="margin-top:10px">${(rcPick.mine=mineRc, rcButtons(mineRc,"mine"))}</div>`:""}</div>`;
+  } else if(mineErr) res=`<div class="card"><p>${esc(mineErr)}</p></div>`;
+  return `<div class="wrap" style="padding-top:26px">${cust.profile?memberPanel():authBox()}${cust.profile?"":promoBox()}<div class="card"><h2>${L("访客：用预订编号查看","Guests: find a booking by number")}</h2>
+   <div class="grid g2"><div><label class="f">${L("预订编号","Booking number")}</label><input id="mref" value="${esc(mineQ.ref)}" placeholder="M14-XXXXXX"></div>
+   <div><label class="f">${L("手机号码","Phone number")}</label><input id="mph" type="tel" value="${esc(mineQ.phone)}"></div></div>
+   <div class="actions"><span></span><button class="btn" data-act="lookup">${L("查看","Look up")}</button></div></div>${res}${helpBox()}</div>`;
+}
+async function lookup(){
+  mineQ={ref:$("mref").value,phone:$("mph").value}; mine=null; mineErr="";
+  const {data,error}=await sb.rpc("bk_lookup",{p_ref:mineQ.ref,p_phone:mineQ.phone});
+  if(error) mineErr=errText(error); else if(!data) mineErr=L("找不到这个预订，请检查编号和手机号码。","Booking not found. Please check the number and phone."); else mine=data;
+  mineRc=[]; if(mine){ const rc=await sb.rpc("bk_receipts_lookup",{p_ref:mineQ.ref,p_phone:mineQ.phone}); mineRc=rc.error?[]:(rc.data||[]); }
+  render();
+}
+
+/* ===== Official receipts ===== */
+let mineRc=[], myRc=null;
+function rcDesc(d,kind){
+  const e=x=>esc(x==null?"":String(x)), dt=x=>new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(x));
+  if(kind==="ot") return `保镖加班 Bodyguard overtime · ${+d.ot_hours} 小时 h × RM ${(+d.ot_rate).toFixed(2)}<br><small>预订 Booking ${e(d.ref)} · ${dt(d.start_at)} – ${dt(d.end_at)}</small>`;
+  const svc=d.service==="car"?(d.guards>0?"豪华车包车 + 保镖 Luxury car + bodyguards":"豪华车包车 Luxury car charter"):"保镖服务 Bodyguard service";
+  const plan=d.plan==="day"?(d.night?"过夜 2 天 Overnight, 2 days":`按天 ${d.days} 天 By the day, ${d.days} day(s)`):`${d.hours} 小时 hours`;
+  const area=d.area==="out"?" · 出外坡 Outstation":d.area==="kv"?" · 吉隆坡区 Klang Valley":"";
+  return `${svc}${d.model?` · ${e(d.model_zh)} / ${e(d.model_en)}`:""}${d.guards>0?` · 保镖 Bodyguards × ${d.guards}`:""}<br><small>${plan}${area} · ${dt(d.start_at)} – ${dt(d.end_at)}<br>${e(d.pickup)}${d.destination?" → "+e(d.destination):""}</small>`;
+}
+function receiptDoc(r){
+  const d=r.data, c=d.company||{}, e=x=>esc(x==null?"":String(x)), rm=x=>"RM "+(+x||0).toLocaleString("en-MY",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const day=x=>new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"2-digit",month:"short",year:"numeric"}).format(new Date(x));
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${e(r.no)}</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:-apple-system,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;color:#111;background:#f3f3f3;margin:0;padding:24px}
+.p{max-width:760px;margin:0 auto;background:#fff;padding:36px 40px;border-radius:6px;box-shadow:0 2px 12px rgba(0,0,0,.08);position:relative}
+.h{display:flex;justify-content:space-between;gap:20px;border-bottom:3px solid #c9a85c;padding-bottom:16px}
+.co b{font-size:20px;letter-spacing:.04em}.co div{font-size:13px;color:#444;margin-top:2px}.t{text-align:right}.t h1{margin:0;font-size:20px;letter-spacing:.06em}
+.t div{font-size:13px;margin-top:4px}.g{display:flex;justify-content:space-between;gap:20px;margin:22px 0;font-size:14px}.g .l{color:#666;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;background:#f6f2e7;padding:9px 10px;font-size:12px}td{padding:10px;border-bottom:1px solid #eee;vertical-align:top}
+td small{color:#666}.r{text-align:right;white-space:nowrap}.sum td{border:0;padding:5px 10px}.tot td{font-size:17px;font-weight:700;border-top:2px solid #111;padding-top:10px}
+.paid{margin-top:20px;font-size:13px;color:#2d6a4f}.f{margin-top:28px;font-size:12px;color:#777;border-top:1px solid #eee;padding-top:12px}
+.miss{color:#b45309}.wm{position:absolute;top:40%;left:0;right:0;text-align:center;font-size:90px;color:rgba(200,0,0,.08);transform:rotate(-18deg);font-weight:800;pointer-events:none}
+.bar{max-width:760px;margin:0 auto 12px;text-align:right}.bar button{font-size:15px;padding:9px 16px;border-radius:8px;border:0;background:#c9a85c;color:#17130a;cursor:pointer}
+@media print{body{background:#fff;padding:0}.p{box-shadow:none;padding:10px}.bar{display:none}}</style></head><body>
+<div class="bar"><button onclick="window.print()">打印 / 存成 PDF · Print / Save as PDF</button></div>
+<div class="p">${d.is_test?'<div class="wm">TEST</div>':""}
+<div class="h"><div class="co"><b>${e(c.name||"M14 FORCE SDN BHD")}</b>
+<div>SSM: ${c.ssm?e(c.ssm):'<span class="miss">（待填 to be added）</span>'}</div>
+<div>SST No.: ${c.sst_no?e(c.sst_no):'<span class="miss">（待填 to be added）</span>'}</div>
+${c.address?`<div>${e(c.address)}</div>`:""}</div>
+<div class="t"><h1>正式收据<br>OFFICIAL RECEIPT</h1><div>No. <b>${e(r.no)}</b></div><div>日期 Date: ${day(r.issued_at)}</div></div></div>
+<div class="g"><div><div class="l">收款自 RECEIVED FROM</div><b>${e(d.customer_name)}</b><div>${e(d.phone)}</div>${d.email?`<div>${e(d.email)}</div>`:""}</div>
+<div style="text-align:right"><div class="l">预订编号 BOOKING NO.</div><b>${e(d.ref)}</b></div></div>
+<table><tr><th>项目 Description</th><th class="r">金额 Amount</th></tr><tr><td>${rcDesc(d,r.kind)}</td><td class="r">${rm(d.list_price)}</td></tr></table>
+<table class="sum" style="margin-top:6px">
+${+d.discount>0?`<tr><td class="r">优惠 Discount${d.promo?" ("+e(d.promo)+")":""}</td><td class="r" style="width:140px">− ${rm(d.discount)}</td></tr>`:""}
+<tr><td class="r">小计 Subtotal</td><td class="r" style="width:140px">${rm(d.subtotal)}</td></tr>
+<tr><td class="r">SST ${+d.sst_pct}%</td><td class="r">${rm(d.sst)}</td></tr>
+<tr class="tot"><td class="r">总额 Total paid</td><td class="r">${rm(d.total)}</td></tr></table>
+<div class="paid">✓ 已收款，银行转账 · Paid by bank transfer · ${day(d.paid_at)}</div>
+<div class="f">本收据由电脑生成，无需签名。This is a computer-generated receipt; no signature is required.</div></div></body></html>`;
+}
+function openReceipt(r){ const w=window.open("","_blank"); if(!w) return dlg(L("请允许弹出视窗后再试。","Please allow pop-ups and try again.")); w.document.open(); w.document.write(receiptDoc(r)); w.document.close(); }
+function rcButtons(list,key){ return (list||[]).map((r,i)=>`<button class="btn ghost sm" data-act="rcopen" data-k="${key}" data-i="${i}">${r.kind==="ot"?L("加班费收据","OT receipt"):L("正式收据","Official receipt")} ${esc(r.no)}</button>`).join(""); }
+let rcPick={};
+
+/* ===== Admin ===== */
+let admin={ok:false,checked:false}, atab="bookings", afilter="open", adate=todayStr(), A={bookings:[],vehicles:[]};
+const normPhone=p=>{let d=String(p||"").replace(/\D/g,""); if(d.startsWith("0")) d="6"+d; return d.length>=9&&d.length<=15?d:null;};
+async function checkAdmin(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){ admin={ok:false,checked:true}; return; }
+  const [a,st]=await Promise.all([sb.rpc("is_admin"),sb.rpc("bk_is_staff")]);
+  admin={ok:!!st.data||!!a.data,isAdmin:!!a.data,checked:true,signedIn:true};
+  if(!admin.isAdmin&&!["bookings","schedule"].includes(atab)) atab="bookings";
+  if(admin.ok) await loadAdmin();
+}
+async function loadAdmin(){
+  const [b,v]=await Promise.all([sb.from("bk_bookings").select("*").order("start_at",{ascending:true}).limit(1000), sb.from("bk_vehicles").select("*").order("sort")]);
+  if(b.error||v.error) throw (b.error||v.error);
+  A.bookings=b.data; A.vehicles=v.data;
+  if(admin.isAdmin){ const g=await sb.rpc("bk_admin_guards"); A.guards=g.error?[]:(g.data||[]); } else A.guards=[];
+  { const r=await sb.from("bk_receipts").select("*").order("issued_at"); A.receipts=r.error?[]:(r.data||[]); }
+  GT={};
+  await loadPublic();
+}
+function viewAdmin(){
+  if(!admin.checked){ checkAdmin().then(render); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  if(!admin.ok) return `<div class="wrap" style="padding-top:26px"><div class="card" style="max-width:440px"><h2>${L("管理员 / 客服登入","Admin / customer service sign in")}</h2>
+   ${admin.signedIn?`<p class="note">${L("这个账号不是管理员或客服。","This account is not an admin or customer service account.")}</p><button class="btn ghost" data-act="logout">${L("登出","Sign out")}</button>`:`
+   <p class="note">${L("管理员用打卡系统的手机号码和密码。客服用管理员替他们开的帐号。","Admins use their clock-in phone number and password. Customer service use the account the admin made for them.")}</p>
+   <form id="loginf"><label class="f">${L("手机号码","Phone number")}</label><input id="lph" type="tel" autocomplete="username">
+   <label class="f" style="margin-top:10px">${L("密码","Password")}</label><input id="lpw" type="password" autocomplete="current-password">
+   <div class="err" id="lerr"></div><button class="btn" style="margin-top:12px;width:100%">${L("登入","Sign in")}</button></form>`}</div></div>`;
+  if(!admin.isAdmin&&!["bookings","schedule"].includes(atab)) atab="bookings";
+  const tabs=[["bookings",L("预订","Bookings")],["schedule",L("车辆排班","Car schedule")],["fleet",L("车辆","Fleet")],["prices",L("价格设置","Prices")],["photos",L("照片","Photos")],["notify",L("Telegram 通知","Telegram alerts")],["guards",L("保镖出勤","Bodyguard hours")],["promos",L("优惠","Promotions")],["members",L("会员","Members")],["staff",L("客服帐号","CS accounts")]].filter(([k])=>admin.isAdmin||k==="bookings"||k==="schedule");
+  return `<div class="wrap"><div class="tabs">${tabs.map(([k,t])=>`<button class="${atab===k?"on":""}" data-act="atab" data-v="${k}">${t}</button>`).join("")}
+   <button style="margin-left:auto" data-act="reload">${L("刷新","Refresh")}</button><button data-act="logout">${L("登出","Sign out")}</button></div>
+   ${atab==="bookings"?aBookings():atab==="schedule"?aSchedule():atab==="fleet"?aFleet():atab==="prices"?aPrices():atab==="photos"?aPhotos():atab==="staff"?aStaff():atab==="promos"?aPromos():atab==="guards"?aGuards():atab==="members"?aMembers():aNotify()}</div>`;
+}
+function aBookings(){
+  const now=Date.now(), t=todayStr(); const k={check:0,pend:0,today:0,rev:0};
+  A.bookings.forEach(b=>{ if(b.status==="receipt_uploaded"||b.status==="paid")k.check++; if(b.status==="pending_payment")k.pend++;
+    if(new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date(b.start_at))===t&&["paid","confirmed"].includes(b.status))k.today++;
+    if(["confirmed","done"].includes(b.status)&&!b.is_test)k.rev+=Number(b.paid_amount)||0; });
+  const list=A.bookings.filter(b=> afilter==="all"||(afilter==="open"?["pending_payment","receipt_uploaded","paid","confirmed"].includes(b.status)&&Date.parse(b.end_at)>now-864e5:b.status===afilter));
+  const fl=[["open",L("进行中","Open")],["receipt_uploaded",L("待核对付款","To check")],["confirmed",L("已确认","Confirmed")],["done",L("已完成","Completed")],["all",L("全部","All")]];
+  return `<div class="kpis"><div><b>${k.check}</b><span>${L("付款单待核对","Receipts to check")}</span></div><div><b>${k.pend}</b><span>${L("等待付款","Awaiting payment")}</span></div>
+   <div><b>${k.today}</b><span>${L("今天的行程","Trips today")}</span></div><div><b>${money(k.rev)}</b><span>${L("已确认收款","Confirmed received")}</span></div></div>
+   <div class="row" style="margin-bottom:12px">${fl.map(([v,tx])=>`<button class="btn sm ${afilter===v?"":"ghost"}" data-act="afilter" data-v="${v}">${tx}</button>`).join("")}</div>
+   ${list.length?list.map(bkCard).join(""):`<div class="card note">${L("没有预订。","No bookings.")}</div>`}`;
+}
+function bkCard(b){
+  const s=Date.parse(b.start_at), e=Date.parse(b.end_at), car=A.vehicles.find(v=>v.id===b.vehicle_id), wa=b.phone.replace(/\D/g,"");
+  const same=b.model?A.vehicles.filter(v=>v.model===b.model&&(v.active||v.id===b.vehicle_id)):[];
+  let acts="";
+  if(b.receipt_path) acts+=`<button class="btn ghost sm" data-act="receipt" data-id="${b.id}">${L("查看付款单","View receipt")}</button>`;
+  { const l=(A.receipts||[]).filter(r=>r.booking_id===b.id); if(l.length){ rcPick["a"+b.id]=l; acts+=rcButtons(l,"a"+b.id); } }
+  if(b.status==="receipt_uploaded"||b.status==="paid") acts+=`<button class="btn ok sm" data-act="confirmpay" data-id="${b.id}">${L("确认收款","Payment received")}</button>`;
+  if(b.status==="confirmed") acts+=`<button class="btn sm" data-act="st" data-id="${b.id}" data-v="done">${L("标记完成","Mark completed")}</button>`;
+  if(["pending_payment","receipt_uploaded","paid","confirmed"].includes(b.status)) acts+=`<button class="btn bad sm" data-act="cancel" data-id="${b.id}">${L("取消","Cancel")}</button>`;
+  if(b.model&&["pending_payment","receipt_uploaded","paid","confirmed"].includes(b.status)&&same.length>1) acts+=`<select style="width:auto;padding:6px 10px;font-size:14px" data-act="reassign" data-id="${b.id}">${same.map(v=>`<option value="${v.id}" ${v.id===b.vehicle_id?"selected":""}>${L("车：","Car: ")}${esc(v.name)}${v.plate?" ("+esc(v.plate)+")":""}</option>`).join("")}</select>`;
+  return `<div class="bk"><div class="top"><div><div class="who">${esc(b.customer_name)}${b.customer_id?` <span class="tag mem" style="margin-top:0">${L("会员","Member")}</span>`:""} <span class="note">· ${esc(b.ref)}</span>${b.is_test?` <span class="tag test">${L("测试付款","Test payment")}</span>`:""}</div>
+   <div class="meta">${fmt(s)} – ${hhmm(e)} · ${b.hours}${L("小时","h")}</div></div>
+   <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${money(b.price)}${Number(b.paid_amount)?` · ${L("已收","received")}`:""}</div></div></div>
+   ${Number(b.sst)>0?`<div class="meta">${L("含","Incl.")} SST ${+b.sst_pct}% ${money(b.sst)}</div>`:""}
+   ${Number(b.discount)>0?`<div class="meta">${L("优惠：","Promotion: ")}− ${money(b.discount)}${b.list_price?` (${L("原价","was")} ${money(b.list_price)})`:""}</div>`:""}
+   ${b.area?`<div class="meta">${L("方案：","Plan: ")}<b>${planLabel(b)}</b> · ${areaName(b.area)}</div>`:""}
+   <div class="meta">${L("用途：","Purpose: ")}<b>${esc(purposeName(b.purpose))}</b>${b.purpose_note?" · "+esc(b.purpose_note):""}</div>
+   <div class="meta">${b.service==="car"?`${L("车：","Car: ")}${esc(modelName(b.model))}${car?` → <b>${esc(car.name)}${car.plate?" ("+esc(car.plate)+")":""}</b>`:""}`:L("保镖服务","Bodyguard service")}${b.guards>0?` · ${L("保镖","Bodyguards")} <b>${b.guards}</b>`:""}${b.pax?` · ${b.pax} ${L("位乘客","pax")}`:""}</div>
+   <div class="meta">${L("地点：","Where: ")}${esc(b.pickup)}${b.destination?" → "+esc(b.destination):""}</div>
+   ${b.notes?`<div class="meta">${L("备注：","Notes: ")}${esc(b.notes)}</div>`:""}
+   <div class="meta">${L("电话：","Phone: ")}${esc(b.phone)}${wa?` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${b.email?" · "+esc(b.email):""}</div>
+   ${otBlock(b)}
+   ${b.status==="cancelled"&&Number(b.paid_amount)&&!b.is_test?`<div class="meta" style="color:var(--warn)">${L("已付款的预订被取消：记得退款","Paid booking cancelled: remember to refund")} ${money(b.paid_amount)}</div>`:""}
+   <div class="acts">${acts}</div></div>`;
+}
+const otTotal=b=>(Number(b.ot_amount)||0)+(Number(b.ot_sst)||0);
+function otBlock(b){
+  if(!(b.guards>0)||!["paid","confirmed","done"].includes(b.status)) return "";
+  const names=(b.guard_ids||[]).map(id=>(A.guards.find(g=>g.id===id)||{}).name).filter(Boolean);
+  let h=`<div class="otbox"><div class="meta"><b>${L("保镖加班","Bodyguard OT")}</b> · `;
+  if(b.ot_status==="owed") h+=`<span style="color:var(--warn)">${L("待收","To collect")} <b>${money(otTotal(b))}</b></span> (${fmtH(b.ot_hours)} × ${money(S.guard_ot)} + SST)`;
+  else if(b.ot_status==="paid") h+=`<span style="color:var(--ok)">${L("已收","Collected")} ${money(otTotal(b))}</span>`;
+  else if(b.ot_status==="waived") h+=`${L("免收","Waived")} (${money(otTotal(b))})`;
+  else h+=b.ot_at?L("没有加班","No overtime"):L("还没算（按保镖打卡算）","Not worked out yet (from guards' clock in/out)");
+  h+=`</div>`;
+  if(admin.isAdmin) h+=`<div class="meta">${L("这单的保镖：","Guards on this job: ")}${names.length?esc(names.join(", ")):`<i>${L("还没指派","none assigned")}</i>`}</div>`;
+  let acts="";
+  if(admin.isAdmin) acts+=`<button class="btn ghost sm" data-act="gassign" data-id="${b.id}">${L("指派保镖","Assign guards")}</button>`+(names.length?`<button class="btn ghost sm" data-act="otcalc" data-id="${b.id}">${L("按打卡算加班","Work out OT from clock-in")}</button>`:"");
+  if(b.ot_status==="owed") acts+=`<button class="btn ok sm" data-act="otmark" data-v="paid" data-id="${b.id}">${L("已收加班费","OT collected")}</button>`+(admin.isAdmin?`<button class="btn ghost sm" data-act="otmark" data-v="waived" data-id="${b.id}">${L("免收","Waive")}</button>`:"");
+  if(admin.isAdmin&&["paid","waived"].includes(b.ot_status)) acts+=`<button class="btn ghost sm" data-act="otmark" data-v="owed" data-id="${b.id}">${L("改回待收","Back to unpaid")}</button>`;
+  return h+(acts?`<div class="acts" style="margin-top:6px">${acts}</div>`:"")+`</div>`;
+}
+const fmtH=h=>{ const n=Math.round((Number(h)||0)*100)/100; return `${n}${L("小时","h")}`; };
+let GT={};
+function aGuards(){
+  const list=A.bookings.filter(b=>b.guards>0&&["paid","confirmed","done"].includes(b.status)).sort((a,b)=>Date.parse(b.start_at)-Date.parse(a.start_at)).slice(0,40);
+  const need=list.filter(b=>(b.guard_ids||[]).length&&GT[b.id]===undefined);
+  if(need.length){ need.forEach(b=>GT[b.id]=null); Promise.all(need.map(b=>sb.rpc("bk_ot_calc",{p_booking:b.id}).then(({data})=>{ GT[b.id]=data||false; }))).then(render); }
+  const card=b=>{ const c=GT[b.id], head=`<div class="row" style="justify-content:space-between"><div><b>${esc(b.ref)}</b> · ${esc(b.customer_name)} <span class="note">· ${fmt(Date.parse(b.start_at))} – ${hhmm(b.end_at)} · ${planLabel(b)} · ${L("保镖","Bodyguards")} ${b.guards}</span></div><span class="st ${b.status}">${statusLabel(b.status)}</span></div>`;
+    if(!(b.guard_ids||[]).length) return `<div class="bk">${head}<div class="acts"><span class="note">${L("还没指派保镖。","No bodyguards assigned yet.")}</span><button class="btn ghost sm" data-act="gassign" data-id="${b.id}">${L("指派保镖","Assign guards")}</button></div></div>`;
+    if(!c) return `<div class="bk">${head}<div class="note">${c===false?L("读不到打卡记录。","Couldn't read clock-in records."):L("载入中…","Loading…")}</div></div>`;
+    const rows=(c.guards||[]).map(g=>`<tr><td>${esc(g.name)}</td><td style="font-size:13px">${(g.shifts||[]).map(x=>`${fmt(Date.parse(x.in))} – ${x.out?hhmm(x.out):`<b style="color:var(--warn)">${L("还在上班","on duty")}</b>`}`).join("<br>")||`<i>${L("没有打卡","no clock-in")}</i>`}</td><td>${fmtH(g.worked_h)}</td><td>${fmtH(g.paid_h)}</td><td>${+g.ot_h>0?`<b style="color:var(--warn)">${fmtH(g.ot_h)}</b>`:"0"}</td></tr>`).join("");
+    const st=b.ot_status==="owed"?`${L("加班费待收","OT to collect")} ${money(otTotal(b))}`:b.ot_status==="paid"?`${L("加班费已收","OT collected")} ${money(otTotal(b))}`:b.ot_status==="waived"?L("加班费免收","OT waived"):+c.amount>0?`${L("有加班，还没保存","OT found, not saved yet")}: ${money(c.total)}`:L("没有加班","No overtime");
+    return `<div class="bk">${head}<div class="scroll"><table><tr><th>${L("保镖","Bodyguard")}</th><th>${L("打卡","Clock in / out")}</th><th>${L("上班","Worked")}</th><th>${L("已付","Paid for")}</th><th>OT</th></tr>${rows}</table></div>
+     <div class="acts"><span class="meta">${st}</span><button class="btn ghost sm" data-act="otcalc" data-id="${b.id}">${L("按打卡算加班","Work out OT")}</button><button class="btn ghost sm" data-act="gassign" data-id="${b.id}">${L("改保镖","Change guards")}</button></div></div>`; };
+  return `<div class="card"><h2>${L("保镖出勤","Bodyguard hours")}</h2><p class="note">${L("每张有保镖的订单：哪些保镖、打卡时间、做了几小时、有没有加班。加班费工作完成后才跟顾客收。","Each booking with bodyguards: who was assigned, their clock-in times, hours worked and any overtime. Overtime is collected from the customer after the job.")}</p>
+   ${list.length?list.map(card).join(""):`<p class="note">${L("还没有已付款、有保镖的订单。","No paid bookings with bodyguards yet.")}</p>`}</div>`;
+}
+function guardDlg(id){
+  const b=A.bookings.find(x=>x.id===id), on=new Set(b.guard_ids||[]);
+  $("modal").innerHTML=`<div class="modal"><div class="box"><p style="margin-top:0"><b>${L("指派保镖","Assign guards")}</b> · ${esc(b.ref)} · ${L("需要","needs")} ${b.guards}</p>
+   <form id="gassignf" data-id="${esc(id)}"><div style="max-height:50vh;overflow:auto">${A.guards.length?A.guards.map(g=>`<label class="chk"><input type="checkbox" value="${esc(g.id)}" ${on.has(g.id)?"checked":""}><span>${esc(g.name)}</span></label>`).join(""):`<p class="note">${L("打卡系统里没有保镖。","No guards in the clock-in app.")}</p>`}</div>
+   <p class="note">${L("保镖照常用打卡 App 上下班打卡，系统会读这段时间的打卡来算加班。","Guards clock in and out in the clock-in app as usual; the system reads those times to work out OT.")}</p>
+   <div class="err" id="gerr"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-act="close">${L("不要","Cancel")}</button><button class="btn">${L("保存","Save")}</button></div></form></div></div>`;
+}
+async function otCalcDlg(id){
+  const b=A.bookings.find(x=>x.id===id);
+  const {data,error}=await sb.rpc("bk_ot_calc",{p_booking:id}); if(error) return dlg(errText(error));
+  const rows=(data.guards||[]).map(g=>{ const sh=(g.shifts||[]).map(x=>`${fmt(Date.parse(x.in))} – ${x.out?hhmm(x.out):L("还没下班","still on duty")}`).join("<br>")||`<i>${L("这段时间没有打卡","no clock-in in this time")}</i>`;
+    return `<tr><td>${esc(g.name)}</td><td style="font-size:13px">${sh}</td><td>${fmtH(g.worked_h)}</td><td>${fmtH(g.paid_h)}</td><td><b>${fmtH(g.ot_h)}</b></td></tr>`; }).join("");
+  const open=(data.guards||[]).some(g=>g.open>0);
+  $("modal").innerHTML=`<div class="modal"><div class="box" style="max-width:720px"><p style="margin-top:0"><b>${L("按打卡算加班","OT from clock-in")}</b> · ${esc(b.ref)}</p>
+   <div class="scroll"><table><tr><th>${L("保镖","Guard")}</th><th>${L("打卡","Clock in / out")}</th><th>${L("上班","Worked")}</th><th>${L("已付","Paid for")}</th><th>OT</th></tr>${rows}</table></div>
+   <p class="note">${L(`从预订开始时间算起（早到不算）。超过已付时数 ${data.grace_min} 分钟以内不算，之后每 ${data.step_min} 分钟算一次。`,`Counted from the booked start (arriving early isn't counted). Up to ${data.grace_min} min over the paid hours is free; after that it counts in ${data.step_min}-minute steps.`)}</p>
+   ${open?`<p class="note" style="color:var(--warn)">${L("有保镖还没下班打卡，等他打卡后再算。","A guard hasn't clocked out yet; work it out after they do.")}</p>`:""}
+   <div class="total"><span>OT ${fmtH(data.ot_hours)} × ${money(data.rate)} = ${money(data.amount)} + SST ${+data.sst_pct}% ${money(data.sst)}</span><b>${money(data.total)}</b></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-act="close">${L("关闭","Close")}</button>
+   <button class="btn" data-act="otapply" data-id="${esc(id)}">${Number(data.amount)>0?L("保存，通知客服收款","Save and tell customer service to collect"):L("保存：没有加班","Save: no overtime")}</button></div></div></div>`;
+}
+async function setStatus(id,status,extra,more){
+  const b=A.bookings.find(x=>x.id===id);
+  const {error}=await sb.from("bk_bookings").update({status,...(more||{}),updated_at:new Date().toISOString(),history:[...(b.history||[]),{at:new Date().toISOString(),event:extra||status}]}).eq("id",id);
+  if(error) return dlg(errText(error));
+  await loadAdmin(); render();
+}
+async function reassign(id,vid){
+  const b=A.bookings.find(x=>x.id===id); if(b.vehicle_id===vid) return;
+  const buf=(S.buffer_min||0)*6e4, s=Date.parse(b.start_at)-buf, e=Date.parse(b.end_at)+buf;
+  if(A.bookings.some(o=>o.id!==id&&o.vehicle_id===vid&&["pending_payment","receipt_uploaded","paid","confirmed"].includes(o.status)&&Date.parse(o.start_at)<e&&s<Date.parse(o.end_at))){ dlg(L("这辆车那个时间已经有行程。","That car is already booked then.")); render(); return; }
+  const {error}=await sb.from("bk_bookings").update({vehicle_id:vid,updated_at:new Date().toISOString(),history:[...(b.history||[]),{at:new Date().toISOString(),event:"car changed"}]}).eq("id",id);
+  if(error) dlg(errText(error)); await loadAdmin(); render();
+}
+function aSchedule(){
+  const d0=ms(adate,"00:00"), d1=d0+864e5;
+  const rows=A.vehicles.map(v=>{
+    const bl=A.bookings.filter(b=>b.vehicle_id===v.id&&["pending_payment","receipt_uploaded","paid","confirmed","done"].includes(b.status)&&Date.parse(b.start_at)<d1&&Date.parse(b.end_at)>d0).map(b=>{
+      const s=Math.max(Date.parse(b.start_at),d0), e=Math.min(Date.parse(b.end_at),d1);
+      return `<div class="blk ${b.status}" style="left:${(s-d0)/864e5*100}%;width:${(e-s)/864e5*100}%" title="${esc(b.customer_name)}">${hhmm(b.start_at)} ${esc(b.customer_name)}</div>`;}).join("");
+    return `<div class="tlrow"><div style="font-size:13px">${esc(v.name)}${v.active?"":` <span class="tag no">${L("停用","Off")}</span>`}</div><div class="tl">${bl}</div></div>`;}).join("");
+  const guards=A.bookings.filter(b=>b.guards>0&&["receipt_uploaded","paid","confirmed"].includes(b.status)&&Date.parse(b.start_at)<d1&&Date.parse(b.end_at)>d0);
+  return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:14px"><h2 style="margin:0">${L("车辆排班","Car schedule")}</h2>
+   <div class="row"><button class="btn ghost sm" data-act="day" data-v="-1">‹</button><input type="date" id="adate" style="width:auto" value="${adate}"><button class="btn ghost sm" data-act="day" data-v="1">›</button></div></div>
+   <div class="tlhead"><div></div><div class="hrs"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>${rows}
+   <p class="note">${L("紫色 = 等待付款（暂时保留），蓝色 = 付款单待核对，绿色 = 已确认。同一辆车同一时间只能有一个行程。","Purple = awaiting payment (held), blue = receipt to check, green = confirmed. A car can only have one trip at a time.")}</p>
+   <h3>${L("当天需要的保镖","Bodyguards needed this day")}: ${guards.reduce((a,b)=>a+b.guards,0)}</h3>
+   ${guards.map(b=>`<div class="meta">${hhmm(b.start_at)}–${hhmm(b.end_at)} · ${b.guards} ${L("人","")} · ${esc(b.customer_name)} · ${esc(b.pickup)}</div>`).join("")}</div>`;
+}
+function aFleet(){
+  return `<div class="card"><h2>${L("车辆","Fleet")}</h2><div class="scroll"><table><tr><th>${L("名称","Name")}</th><th>${L("车型","Model")}</th><th>${L("车牌","Plate")}</th><th>${L("可接单","In service")}</th></tr>
+  ${A.vehicles.map(v=>`<tr><td><input data-fleet="${v.id}" data-k="name" value="${esc(v.name)}"></td><td style="white-space:nowrap">${esc(modelName(v.model))}</td>
+   <td><input data-fleet="${v.id}" data-k="plate" value="${esc(v.plate||"")}" placeholder="WXX 1234"></td>
+   <td><input type="checkbox" style="width:22px;height:22px" data-fleet="${v.id}" data-k="active" ${v.active?"checked":""}></td></tr>`).join("")}</table></div>
+  <div class="err" id="ferr"></div>
+  <p class="note">${L("改动会自动保存。车辆停用（例如保养）后，客户就订不到这辆车。","Changes save automatically. When a car is out of service (e.g. maintenance), customers can't book it.")}</p></div>`;
+}
+function aPrices(){
+  return `<div class="card" id="pcard"><h2>${L("价格设置","Prices")}</h2><div class="grid g3">
+   ${models.map(m=>`<div><label class="f">${esc(L(m.name_zh,m.name_en))} · RM / ${L("小时","hour")}</label><input type="number" min="0" data-model="${esc(m.code)}" value="${m.rate_hour}"></div>
+     <div><label class="f">${esc(L(m.name_zh,m.name_en))} · ${L("包天","Day rate")} RM / ${L("天","day")}</label><input type="number" min="0" data-dayrate="${esc(m.code)}" value="${m.day_rate??""}"></div>`).join("")}
+   ${[["car_min_hours",L("包车最少几小时","Car minimum hours")],["guard_shift",L("保镖每人一班 · RM","Bodyguard per person per shift · RM")],["guard_shift_hours",L("一班包几小时","Hours in one shift")],
+      ["guard_ot",L("保镖加时 · RM / 人 / 小时","Bodyguard overtime · RM / person / hour")],["buffer_min",L("两个行程之间预留（分钟）","Gap between trips (minutes)")],["hold_min",L("未付款保留几分钟","Minutes to hold before payment")],["sst_pct",L("SST 税率 %","SST rate %")],["day_hours_kv",L("包天 · 吉隆坡区每天几小时","Day hire · Klang Valley hours a day")],["day_hours_out",L("包天 · 出外坡每天几小时","Day hire · outstation hours a day")],["ot_grace_min",L("保镖加班 · 几分钟内不算","Bodyguard OT · free minutes")],["ot_step_min",L("保镖加班 · 每几分钟算一次","Bodyguard OT · charged in steps of (minutes)")],
+      ["guard_day_kv",L("保镖按天 · 吉隆坡区 RM / 人 / 天（空白 = 不开放）","Bodyguard per day · Klang Valley RM / person (blank = not offered)")],["guard_day_out",L("保镖按天 · 出坡 RM / 人 / 天","Bodyguard per day · outstation RM / person")],
+      ["guard_night_kv",L("保镖过夜第1天 · 吉隆坡区 RM / 人","Bodyguard overnight, night · Klang Valley RM / person")],["guard_night_out",L("保镖过夜第1天 · 出坡 RM / 人","Bodyguard overnight, night · outstation RM / person")],
+      ["guard_return_kv",L("保镖过夜第2天回程 · 吉隆坡区 RM / 人","Bodyguard overnight, return day · Klang Valley RM / person")],["guard_return_out",L("保镖过夜第2天回程 · 出坡 RM / 人","Bodyguard overnight, return day · outstation RM / person")]]
+     .map(([k,t])=>`<div><label class="f">${t}</label><input type="number" min="0" data-set="${k}" value="${S[k]??""}"></div>`).join("")}
+  </div>
+  <h3>${L("收款户口（客户付款时会看到）","Bank account (shown to customers at payment)")}</h3>
+  <div class="grid g3">${[["bank_name",L("银行","Bank"),"Maybank"],["bank_account_name",L("户口名称","Account name"),"M14 FORCE SDN BHD"],["bank_account_no",L("户口号码","Account number"),""]]
+     .map(([k,t,ph])=>`<div><label class="f">${t}</label><input data-settext="${k}" maxlength="120" value="${esc(S[k]||"")}" placeholder="${esc(ph)}"></div>`).join("")}</div>
+  <p class="note">${L("DuitNow QR 可以在“照片”里上传。","You can upload a DuitNow QR under Photos.")}</p>
+  <h3>${L("公司资料（印在正式收据上）","Company details (printed on official receipts)")}</h3>
+  <div class="grid g2">${[["company_name",L("公司名称","Company name"),"M14 FORCE SDN BHD"],["company_ssm",L("SSM 注册号码","SSM registration number"),""],["company_sst_no",L("SST 注册号码","SST registration number"),""]]
+     .map(([k,t,ph])=>`<div><label class="f">${t}</label><input data-settext="${k}" maxlength="300" value="${esc(S[k]||"")}" placeholder="${esc(ph)}"></div>`).join("")}</div>
+  <p class="note">${L("按“确认收款”时，系统会自动出一张正式收据；加班费按“已收”时也会另出一张。已出的收据不会因为之后改资料而变。","Pressing Payment received issues an official receipt automatically; marking OT collected issues another. Receipts already issued don't change if you edit these details later.")}</p>
+  <h3>${L("客服号码（用逗号分开）","Customer service numbers (separate with commas)")}</h3>
+  <input data-csphones="1" value="${esc((S.cs_phones||[]).join(", "))}" placeholder="601121111114, 601121121114">
+  <div style="display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap"><button class="btn ok" data-act="savep">${L("保存","Save")}</button><span class="err" id="perr2"></span></div>
+  <p class="note">${L("改好后按“保存”，马上用在新的预订。价格由系统计算，客户改不了。","Press Save to apply changes to new bookings. Prices are calculated by the system; customers can't change them.")}</p></div>`;
+}
+async function savePrices(){
+  const c=$("pcard"), msg=()=>$("perr2"); if(!c) return;
+  const say=(x,col)=>{ const m=msg(); if(m){ m.style.color=col||""; m.textContent=x; } };
+  say(L("保存中…","Saving…"));
+  const upd={updated_at:new Date().toISOString()};
+  for(const t of c.querySelectorAll("[data-set]")){ const k=t.dataset.set, v=t.value.trim();
+    if(v===""){ if(/^guard_(day|night|return)_/.test(k)) upd[k]=null; continue; }
+    if(isNaN(+v)||+v<0) return say(L("这一格要填数字：","Please enter a number: ")+(t.previousElementSibling?t.previousElementSibling.textContent:k));
+    upd[k]=+v; }
+  c.querySelectorAll("[data-settext]").forEach(t=>upd[t.dataset.settext]=t.value.trim()||null);
+  const cs=c.querySelector("[data-csphones]"); if(cs) upd.cs_phones=cs.value.split(/[,\s/]+/).map(x=>x.replace(/\D/g,"")).filter(x=>x.length>=9&&x.length<=15);
+  let r=await sb.from("bk_settings").update(upd).eq("id",1); if(r.error) return say(errText(r.error));
+  for(const t of c.querySelectorAll("[data-model]")){ const v=t.value.trim(); if(v===""||isNaN(+v)) continue; const m=models.find(x=>x.code===t.dataset.model); if(m&&+m.rate_hour===+v) continue;
+    r=await sb.from("bk_models").update({rate_hour:+v}).eq("code",t.dataset.model); if(r.error) return say(errText(r.error)); }
+  for(const t of c.querySelectorAll("[data-dayrate]")){ const v=t.value.trim(); if(v!==""&&isNaN(+v)) continue; const nv=v===""?null:+v; const m=models.find(x=>x.code===t.dataset.dayrate); if(m&&(m.day_rate==null?null:+m.day_rate)===nv) continue;
+    r=await sb.from("bk_models").update({day_rate:nv}).eq("code",t.dataset.dayrate); if(r.error) return say(errText(r.error)); }
+  await loadPublic(); render(); say(L("已保存 ✓","Saved ✓"),"var(--ok)");
+}
+function aPhotos(){
+  const block=(title,list,key)=>`<div class="card"><h3 style="margin-top:0">${esc(title)}</h3>
+   <div class="thumbs">${(list||[]).map((p,i)=>`<div><img src="${esc(photoUrl(p))}" alt=""><button data-act="delpic" data-key="${esc(key)}" data-i="${i}">✕</button></div>`).join("")||`<span class="note">${L("还没有照片","No photos yet")}</span>`}</div>
+   <label class="btn ghost sm" style="display:inline-flex;align-items:center;margin-top:10px;cursor:pointer">${L("上传照片","Upload photos")}<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-upload="${esc(key)}" style="display:none"></label></div>`;
+  return `<p class="note">${L("每张照片最大 5MB（JPG、PNG、WebP）。第一张会显示在预订页面上，客户可以左右滑看其他照片。","Up to 5 MB each (JPG, PNG, WebP). The first one shows on the booking page; customers can swipe for the rest.")}</p>
+   <div class="err" id="uerr"></div>
+   ${models.map(m=>block(L(m.name_zh,m.name_en),m.photos,"m:"+m.code)).join("")}${block(L("保镖服务","Bodyguard service"),S.guard_photos,"guard")}${block(L("DuitNow QR（只放一张）","DuitNow QR (one image)"),S.duitnow_qr?[S.duitnow_qr]:[],"qr")}`;
+}
+async function uploadPics(key, files){
+  const paths=[]; $("uerr").textContent=L("上传中…","Uploading…");
+  for(const f of files){
+    if(f.size>5242880){ $("uerr").textContent=L("照片太大（最多 5MB）。","Photo too large (max 5 MB)."); continue; }
+    const ext=(f.type.split("/")[1]||"jpg").replace("jpeg","jpg");
+    const path=`${key.replace(":","-")}/${Date.now()}-${Math.random().toString(36).slice(2,7)}.${ext}`;
+    const {error}=await sb.storage.from(BUCKET).upload(path,f,{contentType:f.type,upsert:false});
+    if(error){ $("uerr").textContent=errText(error); continue; }
+    paths.push(path);
+  }
+  if(paths.length) await savePics(key, cur=>[...cur,...paths]);
+  render();
+}
+async function savePics(key, fn){
+  if(key==="qr"){ const v=fn(S.duitnow_qr?[S.duitnow_qr]:[]); const {error}=await sb.from("bk_settings").update({duitnow_qr:v.length?v[v.length-1]:null,updated_at:new Date().toISOString()}).eq("id",1); if(error) return dlg(errText(error)); }
+  else if(key==="guard"){ const v=fn(S.guard_photos||[]); const {error}=await sb.from("bk_settings").update({guard_photos:v,updated_at:new Date().toISOString()}).eq("id",1); if(error) return dlg(errText(error)); }
+  else { const code=key.slice(2), m=model(code), v=fn(m.photos||[]); const {error}=await sb.from("bk_models").update({photos:v}).eq("code",code); if(error) return dlg(errText(error)); }
+  await loadPublic();
+}
+
+/* ===== Telegram alerts ===== */
+let tg=null, tgChats=null, tgMsg="";
+async function loadTg(){ const {data,error}=await sb.rpc("bk_admin_tg_status"); tg=error?{error:errText(error)}:data; render(); }
+function aNotify(){
+  if(!tg){ loadTg(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  const st = tg.enabled&&tg.chat_id ? `<span class="tag ok">${L("已开启","On")} · ${esc(tg.chat_title||tg.chat_id)}</span>` : `<span class="tag no">${L("未开启","Off")}</span>`;
+  return `<div class="card"><h2>${L("Telegram 通知","Telegram alerts")}</h2>
+   <p>${st}</p>
+   <p class="note">${L("客户上传付款单后，客服群组会马上收到 Telegram 通知，内容有预订编号、服务、用途、时间、车辆、地点、客户电话和金额。","When a customer uploads a payment receipt, your customer service group gets a Telegram message with the booking number, service, purpose, time, car, place, customer phone and amount.")}</p>
+   <h3>1. ${L("在 Telegram 开机器人","Create the bot in Telegram")}</h3>
+   <p class="note">${L("在 Telegram 搜索 @BotFather，发 /newbot，照指示取名字。BotFather 会给您一串 token（像 123456789:ABC…）。把它贴在下面，只贴在这里，不要发给别人。","In Telegram, search @BotFather, send /newbot and follow the steps. BotFather gives you a token (like 123456789:ABC…). Paste it below, here only, and don't send it to anyone.")}</p>
+   <form id="tgtokf" class="row"><input id="tgtok" type="password" autocomplete="off" placeholder="${tg.has_token?L("已保存（要换才重新贴）","Saved (paste again only to change)"):"123456789:ABC..."}" style="flex:1;min-width:220px"><button class="btn sm">${L("保存","Save")}</button></form>
+   <h3>2. ${L("把机器人拉进客服群组","Add the bot to the customer service group")}</h3>
+   <p class="note">${L("开一个 Telegram 群组，拉两位客服和这个机器人进去，然后在群里发一句 /start。","Make a Telegram group with your two customer service staff and the bot, then send /start in the group.")}</p>
+   <button class="btn sm" data-act="tgfind" ${tg.has_token?"":"disabled"}>${L("找群组","Find the group")}</button>
+   ${tgChats?`<div style="margin-top:10px">${tgChats.length?tgChats.map(c=>`<div class="row" style="margin-top:6px"><span>${esc(c.title||c.id)} <span class="note">(${esc(c.type)})</span></span><button class="btn ok sm" data-act="tguse" data-id="${esc(c.id)}" data-title="${esc(c.title||"")}">${L("用这个","Use this")}</button></div>`).join(""):`<p class="note">${L("还没找到。确认机器人已在群里，并在群里发 /start，再按一次“找群组”。","Nothing found yet. Make sure the bot is in the group and someone sent /start there, then press Find again.")}</p>`}</div>`:""}
+   <div class="err" id="tgerr">${esc(tgMsg)}</div>
+   ${tg.enabled?`<div class="actions"><span class="note">${L("选好群组后，群里会收到一条测试讯息。","After you pick the group, it gets a test message.")}</span><button class="btn bad sm" data-act="tgoff">${L("关闭通知","Turn off alerts")}</button></div>`:""}</div>`;
+}
+async function tgFind(){
+  tgMsg=L("查找中…","Searching…"); tgChats=null; render();
+  const {data:id,error}=await sb.rpc("bk_admin_tg_fetch_chats"); if(error){ tgMsg=errText(error); return render(); }
+  for(let i=0;i<10;i++){
+    await new Promise(r=>setTimeout(r,1500));
+    const {data,error:e2}=await sb.rpc("bk_admin_tg_read_chats",{p_req:id}); if(e2){ tgMsg=errText(e2); return render(); }
+    if(data.pending) continue;
+    if(data.error){ tgMsg=data.error===401?L("Token 不对，请重新贴一次。","The token is wrong. Please paste it again."):L("Telegram 回复错误：","Telegram error: ")+data.error; return render(); }
+    tgChats=data.chats; tgMsg=""; return render();
+  }
+  tgMsg=L("Telegram 没有回应，请再试一次。","Telegram didn't answer. Please try again."); render();
+}
+
+/* ===== Promotions and members (admin only) ===== */
+let promoList=null, memberList=null, promoMsg="";
+async function loadPromoList(){ const {data,error}=await sb.from("bk_promos").select("*").order("created_at",{ascending:false}); promoList=error?[]:(data||[]); if(error) promoMsg=errText(error); render(); }
+async function loadMembers(){ const {data,error}=await sb.from("bk_customers").select("name,phone,email,marketing_ok,marketing_at,created_at").order("created_at",{ascending:false}); memberList=error?[]:(data||[]); render(); }
+function aPromos(){
+  if(!promoList){ loadPromoList(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  const today=todayStr();
+  const row=p=>{ const live=p.active&&(!p.starts_on||p.starts_on<=today)&&(!p.ends_on||p.ends_on>=today);
+    return `<div class="bk"><div class="top"><div><div class="who">${esc(p.name)}</div>
+     <div class="meta">${p.kind==="percent"?`${+p.value}%`:`RM ${+p.value}`} ${L("折扣","off")} · ${p.services.map(svcName).join(" / ")} · ${p.starts_on?esc(p.starts_on):L("现在","now")} – ${p.ends_on?esc(p.ends_on):L("不限","no end")}</div>
+     <div class="meta">${p.members_only?L("只限会员","Members only"):L("所有顾客","All customers")} · ${p.code?L("优惠码：","Code: ")+"<b>"+esc(p.code)+"</b>":L("自动扣除","Applied automatically")}</div></div>
+     <div style="text-align:right"><span class="tag ${live?"ok":"no"}" style="margin-top:0">${live?L("进行中","Live"):p.active?L("不在日期内","Outside dates"):L("已停止","Stopped")}</span></div></div>
+     <div class="acts"><button class="btn ${p.active?"bad":"ok"} sm" data-act="promotoggle" data-id="${p.id}" data-v="${p.active?0:1}">${p.active?L("停止","Stop"):L("重新开启","Turn on again")}</button></div></div>`; };
+  return `<div class="card"><h2>${L("新增优惠","New promotion")}</h2>
+   <form id="promof"><div class="grid g2">
+    <div><label class="f">${L("名称（顾客会看到）","Name (customers see it)")}</label><input id="pr_name" maxlength="80" placeholder="${L("例如：新年会员优惠","e.g. New Year member deal")}"></div>
+    <div><label class="f">${L("折扣","Discount")}</label><div class="row"><select id="pr_kind" style="width:auto"><option value="percent">%</option><option value="fixed">RM</option></select><input id="pr_value" type="number" min="1" step="1" style="flex:1"></div></div>
+    <div><label class="f">${L("开始日期（可空）","Start date (optional)")}</label><input id="pr_start" type="date"></div>
+    <div><label class="f">${L("结束日期（可空）","End date (optional)")}</label><input id="pr_end" type="date"></div>
+    <div><label class="f">${L("优惠码（可空，空着就自动扣除）","Promo code (optional; leave empty to apply automatically)")}</label><input id="pr_code" maxlength="20" style="text-transform:uppercase" placeholder="NEWYEAR"></div>
+    <div><label class="f">${L("适用服务","Services")}</label>
+     <label class="chk" style="margin-top:4px"><input id="pr_car" type="checkbox" checked><span>${L("豪华车包车","Luxury car charter")}</span></label>
+     <label class="chk" style="margin-top:4px"><input id="pr_guard" type="checkbox" checked><span>${L("保镖服务","Bodyguard service")}</span></label></div>
+   </div>
+   <label class="chk"><input id="pr_mem" type="checkbox" checked><span>${L("只限会员","Members only")}</span></label>
+   <div class="err" id="prerr">${esc(promoMsg)}</div><button class="btn" style="margin-top:12px">${L("新增优惠","Add promotion")}</button></form>
+   <p class="note" style="margin-top:10px">${L("同一个预订只用一个优惠：有优惠码就用优惠码，没有就自动用折扣最多的那个。价格由系统计算，顾客改不了。","One promotion per booking: a code if entered, otherwise the biggest automatic one. The system works out the price; customers can't change it.")}</p></div>
+   <h3>${L("所有优惠","All promotions")}</h3>${promoList.length?promoList.map(row).join(""):`<div class="card note">${L("还没有优惠。","No promotions yet.")}</div>`}`;
+}
+function aMembers(){
+  if(!memberList){ loadMembers(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  const ok=memberList.filter(m=>m.marketing_ok);
+  return `<div class="card"><h2>${L("会员","Members")} (${memberList.length})</h2>
+   <p class="note">${L(`其中 ${ok.length} 位同意收优惠消息。只发优惠给他们。`,`${ok.length} agreed to get promotions. Send promotions to them only.`)}</p>
+   ${ok.length?`<button class="btn sm" data-act="copyok">${L("复制同意者的手机号码","Copy phone numbers of those who agreed")}</button>`:""}
+   <div style="overflow-x:auto;margin-top:12px"><table class="mytab" style="width:100%;border-collapse:collapse"><tr><th>${L("姓名","Name")}</th><th>${L("手机","Phone")}</th><th>${L("电邮","Email")}</th><th>${L("收优惠","Promotions")}</th><th>${L("加入","Joined")}</th></tr>
+   ${memberList.map(m=>`<tr><td>${esc(m.name)}</td><td>+${esc(m.phone)}</td><td>${esc(m.email||"")}</td><td>${m.marketing_ok?L("同意","Yes"):L("不要","No")}</td><td>${esc(new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(new Date(m.created_at)))}</td></tr>`).join("")}</table></div></div>`;
+}
+
+/* ===== Customer service accounts (admin only) ===== */
+let staff=null, staffMsg="";
+async function staffCall(body){
+  const {data,error}=await sb.functions.invoke("booking-staff",{body});
+  if(error){ let d=null; try{ d=await error.context.json(); }catch(e){} return {error:d?.error||"server"}; }
+  return data||{};
+}
+const staffErr=e=>({exists:L("这个手机号码已经有帐号了（可能是打卡系统的帐号）。请用另一个号码。","This phone number already has an account (maybe in the clock-in system). Please use another number."),
+  phone:L("请填写正确的手机号码。","Please enter a valid phone number."),name:L("请填写名字。","Please enter a name."),
+  password:L("密码最少 6 个字。","Password needs at least 6 characters."),forbidden:L("只有管理员可以管理客服帐号。","Only an admin can manage customer service accounts.")})[e]||L("出错了，请再试一次。","Something went wrong. Please try again.")+" ("+e+")";
+async function loadStaff(){ const r=await staffCall({action:"list"}); staff=r.error?[]:r.staff; if(r.error) staffMsg=staffErr(r.error); render(); }
+function aStaff(){
+  if(!staff){ loadStaff(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
+  return `<div class="card"><h2>${L("客服帐号","Customer service accounts")}</h2>
+   <p class="note">${L("客服只能看预订、看付款单、确认收款、取消、换车和看车辆排班。他们看不到打卡、薪水资料，也不能改价格、银行户口或 Telegram。","Customer service can only see bookings and receipts, confirm payment, cancel, change car and see the car schedule. They can't see clock-in or pay data, or change prices, bank details or Telegram.")}</p>
+   ${staff.length?staff.map(s=>`<div class="row" style="margin-top:8px;justify-content:space-between"><span><b>${esc(s.name)}</b> <span class="note">· ${esc(s.phone)}</span></span>
+     <span class="row"><button class="btn ghost sm" data-act="staffpw" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}">${L("改密码","New password")}</button>
+     <button class="btn bad sm" data-act="staffrm" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}">${L("删除","Remove")}</button></span></div>`).join(""):`<p class="note">${L("还没有客服帐号。","No customer service accounts yet.")}</p>`}
+   <h3>${L("新增客服","Add customer service")}</h3>
+   <form id="staffaddf"><label class="f">${L("名字","Name")}</label><input id="sname" maxlength="60" autocomplete="off">
+   <label class="f" style="margin-top:10px">${L("手机号码（登入用）","Phone number (to sign in)")}</label><input id="sphone" type="tel" autocomplete="off">
+   <label class="f" style="margin-top:10px">${L("密码（最少 6 个字，之后亲自告诉客服）","Password (at least 6 characters, tell them yourself)")}</label><input id="spw" type="password" autocomplete="new-password">
+   <button class="btn" style="margin-top:12px">${L("新增","Add")}</button></form>
+   <div class="err" id="serr">${esc(staffMsg)}</div>
+   <p class="note" style="margin-top:12px">${L("客服登入网址（顾客看不到「管理」按钮，只有用这个网址才会出现）：","Customer service sign in at this link (customers don't see the Admin button; it only shows with this link):")}<br><b>${esc(location.origin+location.pathname+"#admin")}</b></p></div>`;
+}
+function staffPwDlg(id,name){
+  $("modal").innerHTML=`<div class="modal"><div class="box"><p style="margin-top:0">${L("给 ","New password for ")}${esc(name)}${L(" 设新密码","")}</p>
+   <form id="staffpwf" data-id="${esc(id)}"><input id="spw2" type="password" autocomplete="new-password"><div class="err" id="serr2"></div>
+   <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-act="close">${L("不要","Cancel")}</button><button class="btn">${L("保存","Save")}</button></div></form></div></div>`;
+}
+
+/* ===== Dialog ===== */
+let dlgCb=null;
+function dlg(msg,opts={}){ dlgCb=opts.onOk||null;
+  $("modal").innerHTML=`<div class="modal"><div class="box"><p style="margin-top:0">${esc(msg)}</p><div class="row" style="justify-content:flex-end;margin-top:12px">
+   ${opts.onOk?`<button class="btn ghost" data-act="dlgno">${L("不要","No")}</button>`:""}<button class="btn" data-act="dlgok">${esc(opts.ok||L("好","OK"))}</button></div></div></div>`; }
+
+/* ===== Events ===== */
+document.addEventListener("click", async ev=>{
+  const t=ev.target.closest("[data-act],nav button[data-v],#home,#langbtn"); if(!t) return;
+  if(t.id==="home"){ ev.preventDefault(); return go("book"); }
+  if(t.id==="langbtn"){ lang=lang==="zh"?"en":"zh"; try{localStorage.setItem("m14b_lang",lang)}catch(e){} document.documentElement.lang=lang; return render(); }
+  if(!t.dataset.act){ if(t.dataset.v==="mine"){ custMode="login"; custMsg=""; } return go(t.dataset.v); }
+  const a=t.dataset.act, v=t.dataset.v;
+  switch(a){
+    case "svc": { const car=v==="car"?!F.wantCar:F.wantCar, guard=v==="guard"?!F.wantGuard:F.wantGuard;
+      if(!car&&!guard) return; F.wantCar=car; F.wantGuard=guard; F.service=car?"car":"guard";
+      if(!car){ F.model=null; if(F.plan==="hour"){ F.plan="day"; F.days=Math.max(1,F.days||1); F.hours=F.days*24; } }
+      if(car&&F.plan==="night"){ F.plan="hour"; F.hours=Math.max(minH(),4); } if(guard&&F.guards<1) F.guards=1; if(!guard) F.guards=0;
+      F.hours=Math.max(F.hours,minH()); availKey=""; return render(); }
+    case "to2": step=2; return render();
+    case "to1": readDetails(); step=1; return render();
+    case "model": readDetails(); F.model=v; return render();
+    case "purpose": readDetails(); F.purpose=v; return render();
+    case "plan": readDetails(); F.plan=v; if(v==="night"){ F.days=2; F.hours=48; } else if(v==="day") F.hours=F.days*24; else F.hours=Math.max(minH(),Math.min(F.hours,12)); return render();
+    case "area": readDetails(); F.area=v; return render();
+    case "d-": readDetails(); F.days=Math.max(1,F.days-1); F.hours=F.days*24; return render();
+    case "d+": readDetails(); F.days=Math.min(7,F.days+1); F.hours=F.days*24; return render();
+    case "h-": readDetails(); F.hours=Math.max(minH(),F.hours-1); return render();
+    case "h+": readDetails(); F.hours=Math.min(72,F.hours+1); return render();
+    case "g-": readDetails(); F.guards=Math.max(F.wantGuard&&!F.wantCar?1:0,F.guards-1); if(F.wantCar) F.wantGuard=F.guards>0; return render();
+    case "g+": readDetails(); F.guards=Math.min(20,F.guards+1); F.wantGuard=true; return render();
+    case "to3": return toContact();
+    case "to2b": readContact(); step=2; return render();
+    case "to4": return toReview();
+    case "to3b": step=3; return render();
+    case "create": return createBooking();
+    case "upload": return uploadReceipt();
+    case "paylater": return payLater();
+    case "again": F=freshForm(); step=1; done=null; holdRef=null; availKey=""; return render();
+    case "lookup": return lookup();
+    case "minepay": holdRef={ref:mine.ref,phone:mineQ.phone,total:mine.price,until:mine.hold_until,token:mine.upload_token}; openPay();
+      $("modal").querySelector('[data-act="paylater"]').dataset.act="close"; return;
+    case "close": return closeModal();
+    case "gassign": return guardDlg(t.dataset.id);
+    case "savep": return savePrices();
+    case "rcopen": { const l=rcPick[t.dataset.k]; if(l&&l[+t.dataset.i]) openReceipt(l[+t.dataset.i]); return; }
+    case "otcalc": return otCalcDlg(t.dataset.id);
+    case "otapply": { t.disabled=true; const {error}=await sb.rpc("bk_ot_apply",{p_booking:t.dataset.id}); if(error){ t.disabled=false; return dlg(errText(error)); } closeModal(); await loadAdmin(); return render(); }
+    case "otmark": { const go2=async()=>{ const {error}=await sb.rpc("bk_ot_mark",{p_booking:t.dataset.id,p_status:v}); if(error) return dlg(errText(error)); await loadAdmin(); render(); };
+      if(v==="waived") return dlg(L("确定这单的保镖加班费不收？","Waive the bodyguard overtime for this booking?"),{onOk:go2,ok:L("免收","Waive")}); return go2(); }
+    case "dlgok": { const cb=dlgCb; dlgCb=null; closeModal(); if(cb) await cb(); return; }
+    case "dlgno": dlgCb=null; return closeModal();
+    case "atab": atab=v; return render();
+    case "afilter": afilter=v; return render();
+    case "reload": await loadAdmin(); return render();
+    case "logout": await sb.auth.signOut(); admin={ok:false,checked:true}; staff=null; tg=null; promoList=null; memberList=null; cust={checked:false,profile:null}; return render();
+    case "st": return setStatus(t.dataset.id,v);
+    case "receipt": { const b=A.bookings.find(x=>x.id===t.dataset.id); const w=window.open("","_blank");
+      const {data,error}=await sb.storage.from(RECEIPTS).createSignedUrl(b.receipt_path,600); if(error){ if(w) w.close(); return dlg(errText(error)); }
+      if(w) w.location=data.signedUrl; else location.href=data.signedUrl; return; }
+    case "confirmpay": { const b=A.bookings.find(x=>x.id===t.dataset.id);
+      return dlg(L(`公司户口已经收到 ${money(b.price)} 了吗？确认后预订就算成立。`,`Has ${money(b.price)} reached the company account? Confirming makes the booking final.`),{ok:L("已收到，确认","Received, confirm"),onOk:()=>setStatus(b.id,"confirmed","payment received",{paid_amount:b.price})}); }
+    case "cancel": return dlg(L("确定取消这个预订？车辆会被释放。","Cancel this booking? The car will be released."),{ok:L("取消预订","Cancel booking"),onOk:()=>setStatus(t.dataset.id,"cancelled")});
+    case "day": adate=addDays(adate,+v); return render();
+    case "tgfind": return tgFind();
+    case "tguse": { const {error}=await sb.rpc("bk_admin_tg_set_chat",{p_chat_id:t.dataset.id,p_title:t.dataset.title}); tgMsg=error?errText(error):""; tgChats=null; return loadTg(); }
+    case "tgoff": return dlg(L("关闭 Telegram 通知？","Turn off Telegram alerts?"),{ok:L("关闭","Turn off"),onOk:async()=>{ await sb.rpc("bk_admin_tg_disable"); await loadTg(); }});
+    case "custpick": ev.preventDefault(); readContact(); if(v==="guest"){ F.guest=true; F.auth=false; } else { F.auth=true; F.guest=false; custMode="signup"; } custMsg=""; step=3; view="book"; return render();
+    case "custmode": ev.preventDefault(); readContact(); custMode=v; custMsg=""; return render();
+    case "custout": ev.preventDefault(); await sb.auth.signOut(); cust={checked:true,profile:null}; admin={ok:false,checked:false}; promos=null; myList=null; quoteKey=""; F.guest=false; F.auth=false; return render();
+    case "mypay": { const b=myList[+t.dataset.i]; holdRef={ref:b.ref,phone:b.phone,total:b.price,until:b.hold_until,token:b.upload_token}; openPay();
+      $("modal").querySelector('[data-act="paylater"]').dataset.act="close"; return; }
+    case "promotoggle": { const {error}=await sb.from("bk_promos").update({active:v==="1"}).eq("id",t.dataset.id); promoMsg=error?errText(error):""; return loadPromoList(); }
+    case "copyok": { const txt=memberList.filter(m=>m.marketing_ok).map(m=>"+"+m.phone).join("\n");
+      try{ await navigator.clipboard.writeText(txt); dlg(L("已复制。","Copied.")); }catch(e){ dlg(txt); } return; }
+    case "staffpw": return staffPwDlg(t.dataset.id,t.dataset.name);
+    case "staffrm": return dlg(L(`删除客服帐号「${t.dataset.name}」？他就不能再登入。`,`Remove the account for ${t.dataset.name}? They won't be able to sign in.`),{ok:L("删除","Remove"),onOk:async()=>{ const r=await staffCall({action:"remove",id:t.dataset.id}); staffMsg=r.error?staffErr(r.error):""; staff=null; render(); }});
+    case "delpic": { const key=t.dataset.key, i=+t.dataset.i; return dlg(L("删除这张照片？","Delete this photo?"),{ok:L("删除","Delete"),onOk:async()=>{ await savePics(key,cur=>cur.filter((_,j)=>j!==i)); render(); }}); }
+  }
+});
+document.addEventListener("change", async ev=>{
+  const t=ev.target;
+  if(t.id==="date"){ readDetails(); F.date=t.value||F.date; return render(); }
+  if(t.id==="time"){ readDetails(); F.time=t.value; return render(); }
+  if(t.id==="adate"){ adate=t.value||adate; return render(); }
+  if(t.id==="mkchk"&&cust.profile){ const {error}=await sb.from("bk_customers").update({marketing_ok:t.checked}).eq("user_id",cust.profile.user_id);
+    if(error){ t.checked=!t.checked; return dlg(errText(error)); } cust.profile.marketing_ok=t.checked; return; }
+  if(t.dataset.act==="reassign") return reassign(t.dataset.id,t.value);
+  if(t.dataset.upload) return uploadPics(t.dataset.upload,[...t.files]);
+  if(t.dataset.fleet){ const val=t.type==="checkbox"?t.checked:t.value.trim(); const {error}=await sb.from("bk_vehicles").update({[t.dataset.k]:val||(t.dataset.k==="plate"?null:val)}).eq("id",t.dataset.fleet);
+    if(error) $("ferr").textContent=errText(error); else { await loadAdmin(); } return; }
+  if(t.closest&&t.closest("#pcard")){ const m=$("perr2"); if(m){ m.style.color="var(--warn)"; m.textContent=L("有改动，按“保存”才会生效","Unsaved changes: press Save"); } return; }
+  if(t.dataset.dayrate){ const {error}=await sb.from("bk_models").update({day_rate:t.value===""?null:+t.value}).eq("code",t.dataset.dayrate); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
+  if(t.dataset.model){ const {error}=await sb.from("bk_models").update({rate_hour:+t.value}).eq("code",t.dataset.model); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
+  if(t.dataset.csphones){ const arr=t.value.split(/[,\s/]+/).map(x=>x.replace(/\D/g,"")).filter(x=>x.length>=9&&x.length<=15);
+    const {error}=await sb.from("bk_settings").update({cs_phones:arr,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else { await loadPublic(); render(); } return; }
+  if(t.dataset.settext){ const {error}=await sb.from("bk_settings").update({[t.dataset.settext]:t.value.trim()||null,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
+  if(t.dataset.set){ const {error}=await sb.from("bk_settings").update({[t.dataset.set]:t.value.trim()===""&&/^guard_(day|night|return)_/.test(t.dataset.set)?null:+t.value,updated_at:new Date().toISOString()}).eq("id",1); if(error) $("perr2").textContent=errText(error); else await loadPublic(); return; }
+});
+document.addEventListener("submit", async ev=>{
+  if(ev.target.id==="gassignf"){ ev.preventDefault(); const f=ev.target, ids=[...f.querySelectorAll("input[type=checkbox]:checked")].map(x=>x.value);
+    const {error}=await sb.rpc("bk_admin_set_guards",{p_booking:f.dataset.id,p_guards:ids}); if(error){ $("gerr").textContent=errText(error); return; }
+    closeModal(); await loadAdmin(); return render(); }
+  if(ev.target.id==="tgtokf"){ ev.preventDefault(); const v=$("tgtok").value.trim(); if(!v) return;
+    const {error}=await sb.rpc("bk_admin_tg_set_token",{p_token:v}); tgMsg=error?(String(error.message).includes("format")?L("Token 格式不对。","That token doesn't look right."):errText(error)):L("已保存。下一步：把机器人拉进群组。","Saved. Next: add the bot to the group."); tgChats=null; return loadTg(); }
+  if(ev.target.id==="codef"){ ev.preventDefault(); F.code=$("pcode").value.trim().toUpperCase(); return render(); }
+  if(ev.target.id==="custf"){ ev.preventDefault(); const su=custMode==="signup", e=$("cuerr");
+    const phone=normPhone($("cu_phone").value), pw=$("cu_pw").value; custMsg="";
+    if(su&&!$("cu_name").value.trim()) return e.textContent=custErr("name");
+    if(!phone) return e.textContent=custErr("phone"); if(pw.length<6) return e.textContent=custErr("password");
+    if(su){ e.textContent=L("注册中…","Signing up…");
+      const {data,error}=await sb.functions.invoke("booking-customer",{body:{action:"signup",name:$("cu_name").value.trim(),phone,email:$("cu_email").value.trim(),password:pw,marketing_ok:$("cu_mk").checked}});
+      let code=data&&data.error; if(error){ try{ code=(await error.context.json()).error; }catch(x){ code="server"; } }
+      if(code) return e.textContent=custErr(code); }
+    e.textContent=L("登入中…","Signing in…");
+    const {error}=await sb.auth.signInWithPassword({email:phone+"@customer.m14force.app",password:pw});
+    if(error) return e.textContent=errText(error);
+    admin={ok:false,checked:false}; await checkCust(); F.auth=false; return render(); }
+  if(ev.target.id==="promof"){ ev.preventDefault(); const e=$("prerr");
+    const name=$("pr_name").value.trim(), kind=$("pr_kind").value, value=+$("pr_value").value, services=[...($("pr_car").checked?["car"]:[]),...($("pr_guard").checked?["guard"]:[])];
+    const code=$("pr_code").value.trim().toUpperCase()||null, starts_on=$("pr_start").value||null, ends_on=$("pr_end").value||null;
+    if(!name) return e.textContent=L("请填写名称。","Please enter a name.");
+    if(!(value>0)||(kind==="percent"&&value>100)) return e.textContent=L("折扣数字不对。","Please check the discount.");
+    if(!services.length) return e.textContent=L("请选至少一项服务。","Choose at least one service.");
+    if(code&&!/^[A-Z0-9_-]{3,20}$/.test(code)) return e.textContent=L("优惠码只能用英文字母和数字，3 到 20 个字。","Promo codes use letters and numbers only, 3 to 20 characters.");
+    if(starts_on&&ends_on&&ends_on<starts_on) return e.textContent=L("结束日期不能早过开始日期。","The end date can't be before the start date.");
+    const {error}=await sb.from("bk_promos").insert({name,kind,value,services,code,starts_on,ends_on,members_only:$("pr_mem").checked});
+    if(error) return e.textContent=/duplicate|unique/i.test(error.message)?L("这个优惠码已经用过了。","That promo code is already used."):errText(error);
+    promoMsg=L("已新增。","Added."); promos=null; return loadPromoList(); }
+  if(ev.target.id==="staffaddf"){ ev.preventDefault();
+    const name=$("sname").value.trim(), phone=normPhone($("sphone").value), pw=$("spw").value;
+    if(!name) return $("serr").textContent=staffErr("name"); if(!phone) return $("serr").textContent=staffErr("phone"); if(pw.length<6) return $("serr").textContent=staffErr("password");
+    $("serr").textContent=L("新增中…","Adding…");
+    const r=await staffCall({action:"create",name,phone,password:pw}); if(r.error) return $("serr").textContent=staffErr(r.error);
+    staffMsg=L(`已新增 ${name}。请亲自把手机号码和密码告诉他。`,`Added ${name}. Tell them the phone number and password yourself.`); staff=null; return render(); }
+  if(ev.target.id==="staffpwf"){ ev.preventDefault(); const pw=$("spw2").value; if(pw.length<6) return $("serr2").textContent=staffErr("password");
+    const r=await staffCall({action:"password",id:ev.target.dataset.id,password:pw}); if(r.error) return $("serr2").textContent=staffErr(r.error);
+    closeModal(); staffMsg=L("密码已改好。","Password changed."); return render(); }
+  if(ev.target.id!=="loginf") return; ev.preventDefault();
+  const p=normPhone($("lph").value); if(!p) return $("lerr").textContent=L("请填写正确的手机号码。","Please enter a valid phone number.");
+  const {error}=await sb.auth.signInWithPassword({email:p+"@m14force.app",password:$("lpw").value});
+  if(error) return $("lerr").textContent=errText(error);
+  cust={checked:false,profile:null}; await checkAdmin(); render();
+});
+
+window.addEventListener("hashchange",()=>{ if(/^#(admin|staff)$/i.test(location.hash)){ staffMode=true; go("admin"); } });
+/* ===== Start ===== */
+document.documentElement.lang=lang;
+render();
+loadPublic().then(()=>{ F=freshForm(); render(); }).catch(e=>{ $("app").innerHTML=`<div class="wrap loading">${esc(errText(e))}</div>`; });
+}
 </script>
 </body>
 </html>

@@ -76,3 +76,9 @@ everything and calculates pay. Sign-in is phone number + password. UI is Chinese
 - Bodyguard status for the company (owner's instruction, "online" taken to mean on duty): the payroll tab's on-duty card is now 保镖状态, with a count of how many are on duty out of all active bodyguards and a line naming those off duty; each bodyguard in the people list has a tag: on duty, standby or off duty. Based on open shifts, not on whether the app is open. Front-end only.
 - Client screen redesigned (owner said it looked like an admin page; owner confirmed clients should see their bodyguards' photos and all charges): a card per bodyguard (photo, name, position, on duty / standby / off duty), two tiles (days of service, hours), one charges card with the total and a tap-to-open breakdown, the daily-hours table, and the shift list behind a button. The company's client view and printout show everything expanded. Migrations 18 and 19 (function `my_client_guards`, photo read rule) were applied and tested on 2026-12-09: a client sees only their own bodyguards' photos.
 - The Supabase connector reaches one organization at a time; the owner also uses it for other projects, so check `list_projects` shows `m14project` before any database work.
+
+## Dec 20, 2026: booking site at the root, clock-in at /staff/
+- https://m14force.com/ now serves the customer booking site (source: repo pikapoketcgmy-lgtm/m14force-booking, copied here as `index.html` without the noindex tag).
+- The clock-in app moved to https://m14force.com/staff/ (same origin, so guards stay signed in and the Android app's location permission still works).
+- The booking page sends the Android app (user agent `M14ForceApp`) and the old installed home-screen app (standalone mode) straight to /staff/. No new APK is needed.
+- The old root `sw.js` now removes itself and its cache; the clock-in app registers `staff/sw.js` (scope /staff/).
