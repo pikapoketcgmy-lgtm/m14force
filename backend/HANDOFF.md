@@ -87,3 +87,9 @@ everything and calculates pay. Sign-in is phone number + password. UI is Chinese
 - Table `leave_requests` (kind annual/sick/emergency/unpaid/other, start/end date, half day, reason, optional MC photo in private bucket `leave-docs`, status pending/approved/rejected/cancelled). Migration `guard_leave_requests`.
 - Guards apply and cancel their own pending requests (`leave_cancel`); only admin approves or rejects (`leave_decide`). RLS: guards see their own, admin sees all.
 - Clock-in app: guard screen has a 请假 card; admin has a 请假 tab with the pending count. Payroll figures are unchanged by leave.
+
+## Payslips (Dec 20, 2026)
+- Table `public.payslips` (migrations guard_payslips, guard_payslips_info): one row per guard per month (`unique(guard_id, month)`), `lines` jsonb array of `{kind: earn|deduct, label, amount}`, `info` jsonb (name, position, days, hours, ot, trip_days at time of writing), `note`, `status` draft|issued, `issued_at`.
+- RLS: admin reads and writes everything; a guard reads only their own rows with status `issued`.
+- Admin: 结算 tab, column 工资单 on each guard row. Opens prefilled from the month's payroll (salary, OT, rest day, holiday, outstation); EPF/SOCSO/EIS lines start at 0 for the admin to fill. Save draft, issue, print / save as PDF, delete. Payroll maths unchanged.
+- Guard: card 我的工资单 lists issued payslips; view and print / save as PDF.
