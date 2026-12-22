@@ -128,6 +128,7 @@ footer{color:var(--mute);font-size:12px;padding:30px 0 40px;border-top:1px solid
   </nav>
 </div></header>
 <main id="app"><div class="loading">Loading…</div></main>
+<section id="places" hidden></section>
 <div id="modal"></div>
 <footer><div class="wrap" id="foot"></div></footer>
 
@@ -234,6 +235,8 @@ async function loadPublic(){
 /* ===== Router ===== */
 function go(v){ view=v; render(); window.scrollTo(0,0); }
 function render(){
+  /* Places to visit (places.js): browse only, shown under booking step 1, never touches the booking */
+  window.m14PlacesState=[!!S&&view==="book"&&step===1, lang]; if(window.m14Places) window.m14Places(...window.m14PlacesState);
   $("banner").style.display = "none";
   document.querySelectorAll("nav button[data-v]").forEach(b=>{ b.classList.toggle("on",b.dataset.v===view); if(b.dataset.v==="admin") b.style.display=staffMode?"":"none"; b.textContent={book:L("预订","Book"),mine:L("我的预订","My booking"),admin:L("管理","Admin")}[b.dataset.v]; });
   $("langbtn").textContent = lang==="zh"?"EN":"中文";
@@ -1115,5 +1118,6 @@ render();
 loadPublic().then(()=>{ F=freshForm(); render(); }).catch(e=>{ $("app").innerHTML=`<div class="wrap loading">${esc(errText(e))}</div>`; });
 }
 </script>
+<script src="places.js?v=8" defer></script>
 </body>
 </html>
