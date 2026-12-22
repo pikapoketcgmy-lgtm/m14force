@@ -141,6 +141,9 @@ const BUCKET = "booking-photos";
 const RECEIPTS = "booking-receipts"; // private: only admins can view
 const TZ = "Asia/Kuala_Lumpur";
 const sb = supabase.createClient(SB_URL, SB_KEY, {auth:{storageKey:"m14-booking-auth"}});
+// Receipt upload always goes without a sign-in, so a phone still signed in as customer service or admin can pay for a booking too.
+// The server checks the booking number, phone and the booking's own upload code instead.
+const sbPay = supabase.createClient(SB_URL, SB_KEY, {auth:{storageKey:"m14-booking-pay",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 
 const PURPOSES = {
   airport:["机场接送","Airport transfer"], business:["商务 / 贵宾接待","Business / VIP"], wedding:["婚礼","Wedding"],
@@ -434,9 +437,9 @@ async function uploadReceipt(){
   const btn=document.querySelector('[data-act="upload"]'); btn.disabled=true; perr.textContent=L("上传中…","Uploading…");
   const ext=(f.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,5)||"jpg";
   const path=`${holdRef.token}/${Date.now()}.${ext}`;
-  const up=await sb.storage.from(RECEIPTS).upload(path,f,{contentType:f.type||"application/octet-stream",upsert:false});
+  const up=await sbPay.storage.from(RECEIPTS).upload(path,f,{contentType:f.type||"application/octet-stream",upsert:false});
   if(up.error){ btn.disabled=false; return perr.textContent=errText(up.error); }
-  const {error}=await sb.rpc("bk_receipt_submit",{p_ref:holdRef.ref,p_phone:holdRef.phone,p_path:path});
+  const {error}=await sbPay.rpc("bk_receipt_submit",{p_ref:holdRef.ref,p_phone:holdRef.phone,p_path:path});
   if(error){ btn.disabled=false; return perr.textContent=errText(error); }
   closeModal(); done={ref:holdRef.ref,paid:true}; step=5; view="book"; myList=null; render();
 }
