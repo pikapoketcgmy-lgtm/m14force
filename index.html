@@ -151,6 +151,44 @@ const PURPOSES = {
   event:["活动 / 晚宴","Event / dinner"], tour:["观光 / 行程","Sightseeing / trip"], protection:["保镖随行","Bodyguard"], other:["其他","Other"]
 };
 
+/* ===== Sign-in on this device =====
+   Signing out ends this device's session only, and always clears it here even when the server refuses the call or there is no signal.
+   When the server no longer knows the session, the page goes back to signing in with a message. A network failure is never treated as that. */
+const SK="m14-booking-auth";
+const stored=()=>{ try{ return localStorage.getItem(SK); }catch(e){ return null; } };
+const kindOf=u=>u&&u.email?(/@customer\./.test(u.email)?"cust":"admin"):null;
+const sidOf=tok=>{ try{ return JSON.parse(atob(tok.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).session_id||null; }catch(e){ return null; } };
+let who=(()=>{ try{ return kindOf(JSON.parse(stored()).user); }catch(e){ return null; } })(), left=null, gone=null;
+const goneText=()=>L("登录已失效，请重新登录。","Your sign-in is no longer valid. Please sign in again.");
+function wipe(){ try{ localStorage.removeItem(SK); localStorage.removeItem(SK+"-code-verifier"); }catch(e){ location.reload(); } }
+function signOutHere(){
+  let tok=null; try{ tok=JSON.parse(stored()).access_token; }catch(e){}
+  left=sidOf(tok)||"yes"; gone=null; who=null; wipe();
+  if(tok) fetch(SB_URL+"/auth/v1/logout?scope=local",{method:"POST",headers:{apikey:SB_KEY,Authorization:"Bearer "+tok},keepalive:true}).catch(()=>{});
+}
+function signedInAs(k){ who=k; left=null; gone=null; }
+/* The sign-in ended without pressing Sign out here. A guest's booking or an open payment window is left alone. */
+function sessionEnded(){
+  const wasAdmin=admin.ok||admin.signedIn, wasCust=!!cust.profile;
+  admin={ok:false,checked:true}; staff=null; tg=null; promoList=null; memberList=null; A={bookings:[],vehicles:[]};
+  cust={checked:true,profile:null}; promos=null; myList=null; quoteKey="";
+  if(!S||!F||(!wasAdmin&&!wasCust)) return;
+  if(view==="admin"){ closeModal(); return render(); }
+  if(view==="book"&&wasCust&&(step===3||step===4)){ readContact(); F.auth=true; F.guest=false; custMode="login"; custMsg=""; step=3; return render(); }
+  if(view==="mine"||(view==="book"&&step===1)) render();
+}
+async function checkSession(){
+  const {error:e}=await sb.auth.getUser(); if(!e) return true;
+  if(e.name==="AuthSessionMissingError"||e.status===401||e.status===403){ gone=gone||who||"admin"; wipe(); sessionEnded(); return false; }
+  return true;
+}
+sb.auth.onAuthStateChange((ev,ses)=>{
+  if(ev==="SIGNED_IN"){ left=null; who=kindOf(ses&&ses.user)||who; }
+  else if(ev==="TOKEN_REFRESHED"&&left&&ses&&sidOf(ses.access_token)===left) wipe();
+  else if(ev==="SIGNED_OUT"&&!left){ gone=gone||who; setTimeout(sessionEnded,0); }
+});
+window.addEventListener("storage",e=>{ if(e.key===SK&&!e.newValue) sessionEnded(); });
+
 /* ===== State ===== */
 let lang = (()=>{ try{ return localStorage.getItem("m14b_lang")||"zh"; }catch(e){ return "zh"; } })();
 let models = [], S = null, staffMode = /^#(admin|staff)$/i.test(location.hash), view = staffMode ? "admin" : "book";
@@ -490,7 +528,7 @@ function authBox(){
    ${su?`<label class="f" style="margin-top:10px">${L("电邮（可选）","Email (optional)")}</label><input id="cu_email" type="email" maxlength="160" autocomplete="email" value="${esc(F.email||"")}">`:""}
    <label class="f" style="margin-top:10px">${L("密码","Password")}${su?L("（最少 6 个字）"," (at least 6 characters)"):""}</label><input id="cu_pw" type="password" autocomplete="${su?"new-password":"current-password"}">
    ${su?`<label class="chk"><input id="cu_mk" type="checkbox"><span>${L("我愿意通过 WhatsApp 或电邮收到 M14 Force 的优惠消息。可以随时在“我的预订”取消。","I'd like to get M14 Force promotions by WhatsApp or email. I can turn this off any time under “My booking”.")}</span></label>`:""}
-   <div class="err" id="cuerr">${esc(custMsg)}</div>
+   <div class="err" id="cuerr">${esc(custMsg||(gone==="cust"&&!su?goneText():""))}</div>
    <button class="btn" style="margin-top:12px;width:100%">${su?L("注册","Sign up"):L("登入","Sign in")}</button></form>
    <p class="note" style="margin-top:10px">${su?L("已经是会员？","Already a member? "):L("还不是会员？","Not a member yet? ")}<a href="#" data-act="custmode" data-v="${su?"login":"signup"}">${su?L("登入","Sign in"):L("注册","Sign up")}</a>${su?"":` · ${L("忘记密码请联系客服。","Forgot your password? Contact customer service.")}`}</p></div>`;
 }
@@ -590,9 +628,14 @@ let spOpen=false, spMsg="", spEdit=null;
 let admin={ok:false,checked:false}, atab="bookings", afilter="open", adate=todayStr(), A={bookings:[],vehicles:[]};
 const normPhone=p=>{let d=String(p||"").replace(/\D/g,""); if(d.startsWith("0")) d="6"+d; return d.length>=9&&d.length<=15?d:null;};
 async function checkAdmin(){
-  const {data:{session}}=await sb.auth.getSession();
+  try{ await checkAdminNow(); }catch(e){ if(stored()) admin={ok:false,checked:true,offline:true}; else admin={ok:false,checked:true}; }
+}
+async function checkAdminNow(){
+  const {data:{session},error}=await sb.auth.getSession();
+  if(error&&stored()) throw error;
   if(!session){ admin={ok:false,checked:true}; return; }
   const [a,st]=await Promise.all([sb.rpc("is_admin"),sb.rpc("bk_is_staff")]);
+  if(!a.data&&!st.data&&(a.error||st.error)) throw (a.error||st.error);
   admin={ok:!!st.data||!!a.data,isAdmin:!!a.data,checked:true,signedIn:true};
   if(!admin.isAdmin&&!["bookings","schedule"].includes(atab)) atab="bookings";
   if(admin.ok) await loadAdmin();
@@ -609,11 +652,11 @@ async function loadAdmin(){
 function viewAdmin(){
   if(!admin.checked){ checkAdmin().then(render); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
   if(!admin.ok) return `<div class="wrap" style="padding-top:26px"><div class="card" style="max-width:440px"><h2>${L("管理员 / 客服登入","Admin / customer service sign in")}</h2>
-   ${admin.signedIn?`<p class="note">${L("这个账号不是管理员或客服。","This account is not an admin or customer service account.")}</p><button class="btn ghost" data-act="logout">${L("登出","Sign out")}</button>`:`
+   ${admin.offline?`<p class="note">${L("无法连接服务器，请检查网络后再试。","Can't reach the server. Check your connection and try again.")}</p><button class="btn" data-act="adminretry">${L("重试","Try again")}</button>`:admin.signedIn?`<p class="note">${L("这个账号不是管理员或客服。","This account is not an admin or customer service account.")}</p><button class="btn ghost" data-act="logout">${L("登出","Sign out")}</button>`:`
    <p class="note">${L("管理员用打卡系统的手机号码和密码。客服用管理员替他们开的帐号。","Admins use their clock-in phone number and password. Customer service use the account the admin made for them.")}</p>
    <form id="loginf"><label class="f">${L("手机号码","Phone number")}</label><input id="lph" type="tel" autocomplete="username">
    <label class="f" style="margin-top:10px">${L("密码","Password")}</label><input id="lpw" type="password" autocomplete="current-password">
-   <div class="err" id="lerr"></div><button class="btn" style="margin-top:12px;width:100%">${L("登入","Sign in")}</button></form>`}</div></div>`;
+   <div class="err" id="lerr" role="alert">${gone==="admin"?goneText():""}</div><button class="btn" style="margin-top:12px;width:100%">${L("登入","Sign in")}</button></form>`}</div></div>`;
   if(!admin.isAdmin&&!["bookings","schedule"].includes(atab)) atab="bookings";
   const tabs=[["bookings",L("预订","Bookings")],["schedule",L("车辆排班","Car schedule")],["fleet",L("车辆","Fleet")],["prices",L("价格设置","Prices")],["photos",L("照片","Photos")],["notify",L("Telegram 通知","Telegram alerts")],["guards",L("保镖出勤","Bodyguard hours")],["promos",L("优惠","Promotions")],["members",L("会员","Members")],["staff",L("客服帐号","CS accounts")]].filter(([k])=>admin.isAdmin||k==="bookings"||k==="schedule");
   return `<div class="wrap"><div class="tabs">${tabs.map(([k,t])=>`<button class="${atab===k?"on":""}" data-act="atab" data-v="${k}">${t}</button>`).join("")}
@@ -917,7 +960,7 @@ function aMembers(){
 let staff=null, staffMsg="";
 async function staffCall(body){
   const {data,error}=await sb.functions.invoke("booking-staff",{body});
-  if(error){ let d=null; try{ d=await error.context.json(); }catch(e){} return {error:d?.error||"server"}; }
+  if(error){ if(error.context&&error.context.status===401&&!(await checkSession())) return new Promise(()=>{}); let d=null; try{ d=await error.context.json(); }catch(e){} return {error:d?.error||"server"}; }
   return data||{};
 }
 const staffErr=e=>({exists:L("这个手机号码已经有帐号了（可能是打卡系统的帐号）。请用另一个号码。","This phone number already has an account (maybe in the clock-in system). Please use another number."),
@@ -1004,7 +1047,8 @@ document.addEventListener("click", async ev=>{
     case "spopen": spEdit=null; spOpen=true; spMsg=""; render(); { const sv=$("sp_service"), sync=()=>{ $("sp_modelw").hidden=$("sp_areaw").hidden=sv.value!=="car"; if(sv.value==="guard"&&+$("sp_guards").value<1) $("sp_guards").value=1; }; sv.addEventListener("change",sync); sync(); } return;
     case "spclose": spOpen=false; spEdit=null; return render();
     case "reload": await loadAdmin(); return render();
-    case "logout": await sb.auth.signOut(); admin={ok:false,checked:true}; staff=null; tg=null; promoList=null; memberList=null; cust={checked:false,profile:null}; return render();
+    case "adminretry": admin={ok:false,checked:false}; return render();
+    case "logout": signOutHere(); admin={ok:false,checked:true}; staff=null; tg=null; promoList=null; memberList=null; cust={checked:false,profile:null}; return render();
     case "st": return setStatus(t.dataset.id,v);
     case "receipt": { const b=A.bookings.find(x=>x.id===t.dataset.id); const w=window.open("","_blank");
       const {data,error}=await sb.storage.from(RECEIPTS).createSignedUrl(b.receipt_path,600); if(error){ if(w) w.close(); return dlg(errText(error)); }
@@ -1019,7 +1063,7 @@ document.addEventListener("click", async ev=>{
     case "tgoff": return dlg(L("关闭 Telegram 通知？","Turn off Telegram alerts?"),{ok:L("关闭","Turn off"),onOk:async()=>{ await sb.rpc("bk_admin_tg_disable"); await loadTg(); }});
     case "custpick": ev.preventDefault(); readContact(); if(v==="guest"){ F.guest=true; F.auth=false; } else { F.auth=true; F.guest=false; custMode="signup"; } custMsg=""; step=3; view="book"; return render();
     case "custmode": ev.preventDefault(); readContact(); custMode=v; custMsg=""; return render();
-    case "custout": ev.preventDefault(); await sb.auth.signOut(); cust={checked:true,profile:null}; admin={ok:false,checked:false}; promos=null; myList=null; quoteKey=""; F.guest=false; F.auth=false; return render();
+    case "custout": ev.preventDefault(); signOutHere(); cust={checked:true,profile:null}; admin={ok:false,checked:false}; promos=null; myList=null; quoteKey=""; F.guest=false; F.auth=false; return render();
     case "mypay": { const b=myList[+t.dataset.i]; holdRef={ref:b.ref,phone:b.phone,total:b.price,until:b.hold_until,token:b.upload_token}; openPay();
       $("modal").querySelector('[data-act="paylater"]').dataset.act="close"; return; }
     case "promotoggle": { const {error}=await sb.from("bk_promos").update({active:v==="1"}).eq("id",t.dataset.id); promoMsg=error?errText(error):""; return loadPromoList(); }
@@ -1083,7 +1127,7 @@ document.addEventListener("submit", async ev=>{
     e.textContent=L("登入中…","Signing in…");
     const {error}=await sb.auth.signInWithPassword({email:phone+"@customer.m14force.app",password:pw});
     if(error) return e.textContent=errText(error);
-    admin={ok:false,checked:false}; await checkCust(); F.auth=false; return render(); }
+    signedInAs("cust"); admin={ok:false,checked:false}; await checkCust(); F.auth=false; return render(); }
   if(ev.target.id==="promof"){ ev.preventDefault(); const e=$("prerr");
     const name=$("pr_name").value.trim(), kind=$("pr_kind").value, value=+$("pr_value").value, services=[...($("pr_car").checked?["car"]:[]),...($("pr_guard").checked?["guard"]:[])];
     const code=$("pr_code").value.trim().toUpperCase()||null, starts_on=$("pr_start").value||null, ends_on=$("pr_end").value||null;
@@ -1108,7 +1152,7 @@ document.addEventListener("submit", async ev=>{
   const p=normPhone($("lph").value); if(!p) return $("lerr").textContent=L("请填写正确的手机号码。","Please enter a valid phone number.");
   const {error}=await sb.auth.signInWithPassword({email:p+"@m14force.app",password:$("lpw").value});
   if(error) return $("lerr").textContent=errText(error);
-  cust={checked:false,profile:null}; await checkAdmin(); render();
+  signedInAs("admin"); cust={checked:false,profile:null}; await checkAdmin(); render();
 });
 
 window.addEventListener("hashchange",()=>{ if(/^#(admin|staff)$/i.test(location.hash)){ staffMode=true; go("admin"); } });

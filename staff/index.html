@@ -131,13 +131,14 @@ const stored=()=>{try{return localStorage.getItem(SK)}catch(e){return null}};
 function wipe(){try{localStorage.removeItem(SK);localStorage.removeItem(SK+'-code-verifier')}catch(e){location.reload()}}
 function showLogin(){for(const o of document.querySelectorAll('.ov'))o.remove();
   Object.assign(S,{view:'login',isAdmin:false,me:null,prof:null,uid:null,preview:null,whoName:'',perr:'',my:[],logs:{},roster:{people:{},jobs:{}},cl:null,cg:null,leaves:[],leave:[],slips:{},myslips:[],ready:true});chrome();render()}
-function signOutHere(){let tok=null;try{tok=JSON.parse(stored()).access_token}catch(e){}S.left=true;S.gone=false;wipe();
+const sidOf=k=>{try{return JSON.parse(atob(k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).session_id||null}catch(e){return null}};
+function signOutHere(){let tok=null;try{tok=JSON.parse(stored()).access_token}catch(e){}S.left=sidOf(tok)||true;S.gone=false;wipe();
   if(tok)fetch(SB_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tok},keepalive:true}).catch(()=>{});showLogin()}
 /* The server no longer knows this session (signed out elsewhere, account removed). A network failure is never treated as this. */
 const isGone=e=>!!e&&(e.name==='AuthSessionMissingError'||e.status===401||e.status===403);
 function sessionGone(){S.gone=true;wipe();showLogin()}
 async function checkSession(){const u=await sb.auth.getUser();if(!u.error)return;if(isGone(u.error)){sessionGone();const e=new Error('gone');e.code='gone';throw e}throw u.error}
-if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!S.left){S.gone=true;setTimeout(()=>{if(S.view==='app'||S.view==='noprofile')showLogin()},0)}else if(ev==='TOKEN_REFRESHED'&&S.left)wipe()});
+if(sb)sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='SIGNED_IN')S.left=false;else if(ev==='SIGNED_OUT'&&!S.left){S.gone=true;setTimeout(()=>{if(S.view==='app'||S.view==='noprofile')showLogin()},0)}else if(ev==='TOKEN_REFRESHED'&&S.left&&ses&&sidOf(ses.access_token)===S.left)wipe()});
 window.addEventListener('storage',e=>{if(e.key===SK&&!e.newValue&&(S.view==='app'||S.view==='noprofile'))showLogin()});
 $('#out').addEventListener('click',signOutHere);chrome();
 function overlay(title,build){const ov=el('div',{class:'ov'});const close=()=>ov.remove();
