@@ -98,6 +98,8 @@ Object.assign(EN,{"预订网站赞助单": "Sponsored bookings (booking site)", 
 Object.assign(MS,{"预订网站赞助单": "Tempahan tajaan (laman tempahan)", "豪华车": "Kereta mewah", "赞助的工作不收钱，所以收入是 RM 0；保镖的工资和加班费已经算在上面的“保镖工资”里，车的油钱等按“加支出”填。正常价值只做参考。": "Kerja tajaan tidak dicaj, jadi pendapatannya RM 0; gaji dan OT pengawal sudah dalam “Gaji pengawal” di atas, dan minyak kereta serta kos lain diisi dengan “Tambah kos”. Nilai biasa untuk rujukan sahaja."});
 Object.assign(EN,{"超时 ": "Overdue ", " 小时": " h", "超时提醒：上班超过": "Overdue alert: open for more than", "小时还没下班就标红，并发 Telegram 给客服群": "hours without clocking out turns red and alerts the CS Telegram group", "请填 4 到 72 小时。": "Enter 4 to 72 hours."});
 Object.assign(MS,{"超时 ": "Lewat ", "超时提醒：上班超过": "Amaran lewat: bertugas lebih daripada", "小时还没下班就标红，并发 Telegram 给客服群": "jam tanpa keluar kerja jadi merah dan memberi amaran kepada kumpulan Telegram CS", "请填 4 到 72 小时。": "Isikan 4 hingga 72 jam."});
+Object.assign(EN,{"登录已失效，请重新登录。": "Your sign-in is no longer valid. Please sign in again."});
+Object.assign(MS,{"登录已失效，请重新登录。": "Log masuk anda sudah tidak sah. Sila log masuk semula."});
 let L='zh';try{const nl=(navigator.language||'zh').toLowerCase();L=localStorage.getItem('lang')||(nl.startsWith('zh')?'zh':/^(ms|id)/.test(nl)?'ms':'en')}catch(e){}if(!['zh','ms','en'].includes(L))L='zh';
 const t=s=>{const d=L==='en'?EN:L==='ms'?MS:null;return d&&d[s]!==undefined?d[s]:s};
 const $=s=>document.querySelector(s);
@@ -123,7 +125,21 @@ const sb=window.supabase&&SB_URL.startsWith('http')?supabase.createClient(SB_URL
 function chrome(){document.documentElement.lang=L==='en'?'en':L==='ms'?'ms':'zh-Hans';$('#ttl').textContent=t('保镖打卡');$('#lang').value=L;
   $('#who').textContent=S.view==='app'?(S.isAdmin?t('公司管理'):(S.whoName||'')):'';$('#out').textContent=t('登出');$('#out').hidden=S.view!=='app';if($('#boot'))$('#boot').textContent=t('正在连接数据…')}
 $('#lang').addEventListener('change',e=>{L=['zh','ms','en'].includes(e.target.value)?e.target.value:'zh';try{localStorage.setItem('lang',L)}catch(e){}chrome();render()});
-$('#out').addEventListener('click',async()=>{try{await sb.auth.signOut()}catch(e){}start()});chrome();
+/* Signing out ends this device's session only, and always clears it here even when the server refuses the call or there is no signal. */
+const SK='sb-'+new URL(SB_URL).hostname.split('.')[0]+'-auth-token';
+const stored=()=>{try{return localStorage.getItem(SK)}catch(e){return null}};
+function wipe(){try{localStorage.removeItem(SK);localStorage.removeItem(SK+'-code-verifier')}catch(e){location.reload()}}
+function showLogin(){for(const o of document.querySelectorAll('.ov'))o.remove();
+  Object.assign(S,{view:'login',isAdmin:false,me:null,prof:null,uid:null,preview:null,whoName:'',perr:'',my:[],logs:{},roster:{people:{},jobs:{}},cl:null,cg:null,leaves:[],leave:[],slips:{},myslips:[],ready:true});chrome();render()}
+function signOutHere(){let tok=null;try{tok=JSON.parse(stored()).access_token}catch(e){}S.left=true;S.gone=false;wipe();
+  if(tok)fetch(SB_URL+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tok},keepalive:true}).catch(()=>{});showLogin()}
+/* The server no longer knows this session (signed out elsewhere, account removed). A network failure is never treated as this. */
+const isGone=e=>!!e&&(e.name==='AuthSessionMissingError'||e.status===401||e.status===403);
+function sessionGone(){S.gone=true;wipe();showLogin()}
+async function checkSession(){const u=await sb.auth.getUser();if(!u.error)return;if(isGone(u.error)){sessionGone();const e=new Error('gone');e.code='gone';throw e}throw u.error}
+if(sb)sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT'&&!S.left){S.gone=true;setTimeout(()=>{if(S.view==='app'||S.view==='noprofile')showLogin()},0)}else if(ev==='TOKEN_REFRESHED'&&S.left)wipe()});
+window.addEventListener('storage',e=>{if(e.key===SK&&!e.newValue&&(S.view==='app'||S.view==='noprofile'))showLogin()});
+$('#out').addEventListener('click',signOutHere);chrome();
 function overlay(title,build){const ov=el('div',{class:'ov'});const close=()=>ov.remove();
   const sheet=el('div',{class:'sheet',role:'dialog','aria-label':title},el('h2',null,title));
   const ap=sheet.append.bind(sheet);sheet.append=(...k)=>ap(...k.filter(x=>x!==false&&x!=null));build(sheet,close);ov.append(sheet);ov.addEventListener('click',e=>{if(e.target===ov)close()});document.body.append(ov);}
@@ -132,9 +148,9 @@ const normPhone=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d
 const mail=p=>p+'@m14force.app';
 const ms=v=>v?Date.parse(v):null;
 function range(){const[y,m]=S.month.split('-').map(Number);return[new Date(y,m-1,1).toISOString(),new Date(y,m,1).toISOString()]}
-async function fn(body){const r=await sb.auth.getSession();const tok=r.data.session?r.data.session.access_token:SB_KEY;
+async function fn(body){const r=await sb.auth.getSession();if(r.error&&stored())throw r.error;const tok=r.data.session?r.data.session.access_token:SB_KEY;
   const res=await fetch(SB_URL+'/functions/v1/accounts',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tok},body:JSON.stringify(body)});
-  const j=await res.json().catch(()=>({error:'server'}));if(!res.ok||j.error){const e=new Error(j.error||'server');e.code=j.error||'server';throw e}return j}
+  const j=await res.json().catch(()=>({error:'server'}));if(res.status===401)await checkSession();if(!res.ok||j.error){const e=new Error(j.error||'server');e.code=j.error||'server';throw e}return j}
 const ok=r=>{if(r.error)throw r.error;return r.data};
 async function monthShifts(q){const[a,b]=range();const[x,y]=await Promise.all([q().gte('clock_in',a).lt('clock_in',b),q().is('clock_out',null)]);
   const m={};for(const s of ok(x).concat(ok(y)))m[s.id]=s;return Object.values(m)}
@@ -236,7 +252,7 @@ function adminView(){if(S.preview){if(S.roster.people[S.preview]&&S.roster.peopl
     out.push(el('p',{class:'note'},t('保镖和顾客用手机号码和公司设定的密码登录。保镖只看到自己的打卡，顾客只看到自己任务的记录。')));
   }
   return out}
-const ERR={exists:'这个手机号码已经有账号了。',phone:'请填写正确的手机号码。',password:'密码至少 6 位。',name:'请填写名称。'};
+const ERR={exists:'这个手机号码已经有账号了。',phone:'请填写正确的手机号码。',password:'密码至少 6 位。',name:'请填写名称。',gone:'登录已失效，请重新登录。'};
 const emsg=e=>/another client/.test((e&&e.message)||'')?t('这位保镖已经安排给另一位顾客。'):t(ERR[e&&e.code]||'操作失败，请再试一次。');
 function personDialog(id,role){const p=id?S.roster.people[id]:{role,label:''};
   overlay(id?t('修改')+(p.role==='guard'?t('保镖'):t('顾客')):t('添加')+(role==='guard'?t('保镖'):t('顾客')),(sh,close)=>{
@@ -246,7 +262,7 @@ function personDialog(id,role){const p=id?S.roster.people[id]:{role,label:''};
     const num=(i,v)=>el('input',{id:i,type:'number',min:0,step:'0.01',inputmode:'decimal',value:v||''});
     const sal=num('p-sal',p.salary),std=num('p-std',p.stdH||8),ot=num('p-ot',otR(p)),trip=num('p-trip',tripR(p));
     const start=el('input',{id:'p-start',type:'time',value:p.start||''});
-    const cj=!isG&&id?Object.keys(S.roster.jobs).find(k=>S.roster.jobs[k].client===id):null,b=(cj&&S.roster.jobs[cj])||{guards:[],bill:0,mode:'monthly',fee:0};
+    let cj=!isG&&id?Object.keys(S.roster.jobs).find(k=>S.roster.jobs[k].client===id):null,b=(cj&&S.roster.jobs[cj])||{guards:[],bill:0,mode:'monthly',fee:0};
     const bill=el('input',{id:'j-bill',type:'number',min:0,step:'0.01',inputmode:'decimal',value:b.bill||''}),mode=el('select',{id:'j-mode',value:['hourly','lump','sponsor'].includes(b.mode)?b.mode:'monthly'},el('option',{value:'monthly'},t('每位保镖固定月费')),el('option',{value:'lump'},t('一口价（总额）')),el('option',{value:'hourly'},t('按工时收费')),el('option',{value:'sponsor'},t('赞助（不收顾客钱）'))),fee=el('input',{id:'j-fee',type:'number',min:0,step:'0.01',inputmode:'decimal',value:b.fee||''});
     const lt=document.createTextNode(''),lf=el('label',null,lt,fee),lb=el('label',null,t('向顾客收（RM/小时）'),bill);const sync=()=>{lt.textContent=mode.value==='lump'?t('一口价总额（RM）'):mode.value==='sponsor'?t('正常价值（RM/月，只做记录，不收钱，可留空）'):t('每位保镖每月收（RM）');lf.hidden=mode.value==='hourly';lb.hidden=mode.value!=='hourly'};mode.addEventListener('change',sync);sync();
     const taken=g=>{for(const k in S.roster.jobs){if(k===cj)continue;const j=S.roster.jobs[k];if((j.guards||[]).includes(g))return j.client?P(j.client).label:t('未指定顾客')}return ''};
@@ -259,7 +275,7 @@ function personDialog(id,role){const p=id?S.roster.people[id]:{role,label:''};
     sh.append(face(p,84)||'',el('label',null,t('档案照片'),pic),el('label',null,t('显示名称'),name),el('label',null,t('手机号码'),phone),isG&&el('label',null,t('职位（例如：保镖、司机、队长）'),pos,posList),el('label',null,id?t('重设密码（留空则不改）'):t('登录密码（至少 6 位）'),pw),
       isG&&el('label',null,t('固定月薪（RM）'),sal),isG&&el('div',{class:'row'},el('label',null,t('每日标准工时'),std),el('label',null,t('加班时薪（RM/小时）'),ot)),isG&&el('label',null,t('出坡津贴（RM/天）'),trip),isG&&el('label',null,t('规定上班时间（可留空）'),start),
       !isG&&el('div',null,el('div',{class:'sub',style:'font-size:13px;color:var(--mute)'},t('这位顾客的保镖（每位保镖只能跟一位顾客）')),el('div',{class:'checks'},boxes.length?boxes.map(([g,box,o])=>el('label',null,box,P(g).label,el('span',{style:'color:var(--mute);font-size:13px'},o))):t('请先添加保镖'))),!isG&&el('label',null,t('向顾客收费方式'),mode),!isG&&lf,!isG&&lb,err,el('div',{class:'row'},
-      id&&el('button',{class:'danger',onclick:()=>run(async()=>{if(cj)ok(await sb.from('jobs').delete().eq('id',cj));await fn({action:'delete',id})})},t('删除')),
+      id&&el('button',{class:'danger',onclick:()=>run(async()=>{await checkSession();if(cj){ok(await sb.from('jobs').delete().eq('id',cj));cj=null}await fn({action:'delete',id})})},t('删除')),
       el('button',{onclick:close},t('取消')),
       el('button',{class:'pri',onclick:()=>{const v=name.value.trim();if(!v){err.textContent=t('请填写名称。');return}
         if(!id){const ph=normPhone(phone.value);if(!ph){err.textContent=t('请填写正确的手机号码。');return}if(pw.value.length<6){err.textContent=t('密码至少 6 位。');return}
@@ -407,9 +423,9 @@ function clientView(){const all=(S.cl&&S.cl.shifts)||[],list=all.filter(s=>ym(s.
     el('p',{class:'note'},t('这里只显示您自己任务的记录。'))]}
 /* ---------- 登录 ---------- */
 let csCache=null;async function csPhones(){if(csCache)return csCache;try{const r=await sb.from('bk_settings').select('cs_phones').eq('id',1).maybeSingle();if(r.error||!r.data)return[];return csCache=(r.data.cs_phones||[]).map(n=>String(n).replace(/\D/g,'')).filter(n=>n.length>=9)}catch(e){return[]}}
-function loginView(){const ph=el('input',{id:'l-phone',type:'tel',inputmode:'tel',autocomplete:'username',placeholder:'012-345 6789'}),pw=el('input',{id:'l-pass',type:'password',autocomplete:'current-password'}),err=el('p',{class:'err'});
-  const go=async()=>{const p=normPhone(ph.value);if(!p){err.textContent=t('请填写正确的手机号码。');return}err.textContent=t('正在登录…');
-    const r=await sb.auth.signInWithPassword({email:mail(p),password:pw.value});if(r.error){err.textContent=t('手机号码或密码不对。');return}start()};
+function loginView(){const ph=el('input',{id:'l-phone',type:'tel',inputmode:'tel',autocomplete:'username',placeholder:'012-345 6789'}),pw=el('input',{id:'l-pass',type:'password',autocomplete:'current-password'}),err=el('p',{class:'err',id:'l-err',role:'alert'},S.gone?t('登录已失效，请重新登录。'):null);
+  const go=async()=>{const p=normPhone(ph.value);if(!p){err.textContent=t('请填写正确的手机号码。');return}err.textContent=t('正在登录…');S.left=false;
+    const r=await sb.auth.signInWithPassword({email:mail(p),password:pw.value});if(r.error){err.textContent=t('手机号码或密码不对。');return}S.gone=false;start()};
   pw.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
   const eye=el('button',{class:'sm',id:'l-eye',type:'button',style:'align-self:flex-start',onclick:()=>{const show=pw.type==='password';pw.type=show?'text':'password';eye.textContent=t(show?'隐藏密码':'显示密码')}},t('显示密码'));
   const help=el('p',{class:'note',id:'l-help'},t('忘记密码请找客服'));
@@ -435,10 +451,10 @@ async function reload(){if(S.isAdmin)await loadAdmin();else if(S.prof.role==='gu
 async function refresh(){if(S.view!=='app')return;try{await reload()}catch(e){}render()}
 async function start(){S.ready=false;
   if(!sb){S.view='config';S.ready=true;chrome();render();return}
-  try{const r=await sb.auth.getSession();const ses=r.data.session;
+  try{const r=await sb.auth.getSession();const ses=r.data.session;if(r.error&&stored())throw r.error;
     if(!ses){const st=await fn({action:'status'});S.view=st.hasAdmin?'login':'setup';S.isAdmin=false;S.me=null}
     else{S.uid=ses.user.id;const me=ok(await sb.from('profiles').select('*').eq('id',S.uid).maybeSingle());
-      if(!me||me.active===false)S.view='noprofile';else{S.prof=me;S.isAdmin=me.role==='admin';S.whoName=me.name;await reload();S.view='app'}}
+      if(!me||me.active===false)S.view='noprofile';else{S.prof=me;S.isAdmin=me.role==='admin';S.whoName=me.name;await reload();if(S.left||S.gone){showLogin();return}S.view='app';S.perr=''}}
   }catch(e){S.view='offline'}
   S.ready=true;chrome();if(S.view==='noprofile')$('#out').hidden=false;render()}
 /* ---------- 工资单 ---------- */
