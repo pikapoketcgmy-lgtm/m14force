@@ -293,3 +293,5 @@ create policy profile_photos_read on storage.objects for select to authenticated
   using (bucket_id = 'profile-photos' and ((storage.foldername(name))[1] = (select auth.uid())::text or (select public.is_admin())
          or case when (storage.foldername(name))[1] ~ '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
                  then public.client_has_guard(((storage.foldername(name))[1])::uuid) else false end));
+
+-- Migration public_holiday_dates: see the Supabase migration of this name. Adds table public_holidays and the date check in clock_in.
