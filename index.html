@@ -709,6 +709,7 @@ function bkCard(b){
   if(b.status==="confirmed") acts+=`<button class="btn sm" data-act="st" data-id="${b.id}" data-v="done">${L("标记完成","Mark completed")}</button>`;
   if(["pending_payment","receipt_uploaded","paid","confirmed"].includes(b.status)) acts+=`<button class="btn bad sm" data-act="cancel" data-id="${b.id}">${L("取消","Cancel")}</button>`;
   if(b.model&&["pending_payment","receipt_uploaded","paid","confirmed"].includes(b.status)&&same.length>1) acts+=`<select style="width:auto;padding:6px 10px;font-size:14px" data-act="reassign" data-id="${b.id}">${same.map(v=>`<option value="${v.id}" ${v.id===b.vehicle_id?"selected":""}>${L("车：","Car: ")}${esc(v.name)}${v.plate?" ("+esc(v.plate)+")":""}</option>`).join("")}</select>`;
+  if(drvOpen(b)) acts+=`<button class="btn ghost sm" data-act="drv" data-id="${b.id}">${b.driver_name||b.driver_phone?L("改司机","Change driver"):L("填司机","Add driver")}</button>`;
   return `<div class="bk"><div class="top"><div><div class="who">${esc(b.customer_name)}${b.customer_id?` <span class="tag mem" style="margin-top:0">${L("会员","Member")}</span>`:""} <span class="note">· ${esc(b.ref)}</span>${b.is_test?` <span class="tag test">${L("测试付款","Test payment")}</span>`:""}${b.sponsor?` <span class="tag mem" style="margin-top:0">${L("赞助","Sponsored")}</span>`:""}</div>
    <div class="meta">${fmt(s)} – ${hhmm(e)} · ${b.hours}${L("小时","h")}</div></div>
    <div style="text-align:right"><span class="st ${b.status}">${statusLabel(b.status)}</span><div class="meta">${b.sponsor?`${L("不收钱","Free")}${Number(b.list_price)?` · ${L("正常价","normal")} ${money(b.list_price)}`:""}`:`${money(b.price)}${Number(b.paid_amount)?` · ${L("已收","received")}`:""}`}</div></div></div>
@@ -717,12 +718,39 @@ function bkCard(b){
    ${b.area?`<div class="meta">${L("方案：","Plan: ")}<b>${planLabel(b)}</b> · ${areaName(b.area)}</div>`:""}
    <div class="meta">${L("用途：","Purpose: ")}<b>${esc(purposeName(b.purpose))}</b>${b.purpose_note?" · "+esc(b.purpose_note):""}</div>
    <div class="meta">${b.service==="car"?`${L("车：","Car: ")}${esc(modelName(b.model))}${car?` → <b>${esc(car.name)}${car.plate?" ("+esc(car.plate)+")":""}</b>`:""}`:L("保镖服务","Bodyguard service")}${b.guards>0?` · ${L("保镖","Bodyguards")} <b>${b.guards}</b>`:""}${b.pax?` · ${b.pax} ${L("位乘客","pax")}`:""}</div>
+   ${drvLine(b)}
    <div class="meta">${L("地点：","Where: ")}${esc(b.pickup)}${b.destination?" → "+esc(b.destination):""}</div>
    ${b.notes?`<div class="meta">${L("备注：","Notes: ")}${esc(b.notes)}</div>`:""}
    <div class="meta">${L("电话：","Phone: ")}${esc(b.phone)}${wa?` · <a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>`:""}${b.email?" · "+esc(b.email):""}</div>
    ${otBlock(b)}
    ${b.status==="cancelled"&&Number(b.paid_amount)&&!b.is_test?`<div class="meta" style="color:var(--warn)">${L("已付款的预订被取消：记得退款","Paid booking cancelled: remember to refund")} ${money(b.paid_amount)}</div>`:""}
    <div class="acts">${acts}</div></div>`;
+}
+/* Driver of a car booking: name and phone, seen by admin and customer service only (the customer lookups don't return them). */
+const drvOpen=b=>b.service==="car"&&!["cancelled","expired"].includes(b.status);
+function drvLine(b){
+  const n=b.driver_name, p=(b.driver_phone||"").replace(/\D/g,""); if(!n&&!p) return drvOpen(b)&&b.status!=="done"?`<div class="meta">${L("司机：","Driver: ")}<i>${L("还没填","not set")}</i></div>`:"";
+  return `<div class="meta">${L("司机：","Driver: ")}${n?`<b>${esc(n)}</b>`:""}${p?`${n?" · ":""}<a href="tel:+${p}">+${p}</a> · <a href="https://wa.me/${p}" target="_blank" rel="noopener">WhatsApp</a>`:""}</div>`;
+}
+function drvDlg(id){
+  const b=A.bookings.find(x=>x.id===id); if(!b) return;
+  $("modal").innerHTML=`<div class="modal"><div class="box"><p style="margin-top:0"><b>${L("司机","Driver")}</b> · ${esc(b.ref)} · ${fmt(Date.parse(b.start_at))}</p>
+   <form id="drvf" data-id="${esc(id)}"><label class="f" for="dr_name">${L("司机名字","Driver name")}</label><input id="dr_name" maxlength="80" autocomplete="off" value="${esc(b.driver_name||"")}">
+   <label class="f" for="dr_phone" style="margin-top:10px">${L("司机电话","Driver phone")}</label><input id="dr_phone" type="tel" maxlength="30" autocomplete="off" placeholder="012-345 6789" value="${b.driver_phone?"+"+esc(b.driver_phone):""}">
+   <p class="note">${L("只有管理员和客服看得到。两格都清空就是取消司机。","Only admins and customer service see this. Clear both boxes to remove the driver.")}</p>
+   <div class="err" id="drerr" role="alert"></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-act="close">${L("不要","Cancel")}</button><button class="btn">${L("保存","Save")}</button></div></form></div></div>`;
+  $("dr_name").focus();
+}
+async function saveDriver(f){
+  const id=f.dataset.id, b=A.bookings.find(x=>x.id===id), e=$("drerr"), name=$("dr_name").value.trim(), raw=$("dr_phone").value.trim(), phone=raw?normPhone(raw):null;
+  if(raw&&!phone) return e.textContent=L("请填写正确的电话号码。","Please enter a valid phone number.");
+  if(!name&&phone) return e.textContent=L("请填写司机名字。","Please enter the driver's name.");
+  if((name||null)===(b.driver_name||null)&&phone===(b.driver_phone||null)) return closeModal();
+  const btn=f.querySelector("button:not([type=button])"); btn.disabled=true; e.textContent="";
+  const at=new Date().toISOString();
+  const {data,error}=await sb.from("bk_bookings").update({driver_name:name||null,driver_phone:phone,updated_at:at,history:[...(b.history||[]),{at,event:name?"driver set":"driver removed"}]}).eq("id",id).select("id");
+  if(error||!data||!data.length){ btn.disabled=false; return e.textContent=error?errText(error):L("没有保存到，请刷新后再试。","Not saved. Refresh and try again."); }
+  closeModal(); await loadAdmin(); render();
 }
 const otTotal=b=>(Number(b.ot_amount)||0)+(Number(b.ot_sst)||0);
 function otBlock(b){
@@ -970,7 +998,7 @@ async function loadStaff(){ const r=await staffCall({action:"list"}); staff=r.er
 function aStaff(){
   if(!staff){ loadStaff(); return `<div class="loading">${L("载入中…","Loading…")}</div>`; }
   return `<div class="card"><h2>${L("客服帐号","Customer service accounts")}</h2>
-   <p class="note">${L("客服只能看预订、看付款单、确认收款、取消、换车和看车辆排班。他们看不到打卡、薪水资料，也不能改价格、银行户口或 Telegram。","Customer service can only see bookings and receipts, confirm payment, cancel, change car and see the car schedule. They can't see clock-in or pay data, or change prices, bank details or Telegram.")}</p>
+   <p class="note">${L("客服只能看预订、看付款单、确认收款、取消、换车、填司机和看车辆排班。他们看不到打卡、薪水资料，也不能改价格、银行户口或 Telegram。","Customer service can only see bookings and receipts, confirm payment, cancel, change car, enter the driver and see the car schedule. They can't see clock-in or pay data, or change prices, bank details or Telegram.")}</p>
    ${staff.length?staff.map(s=>`<div class="row" style="margin-top:8px;justify-content:space-between"><span><b>${esc(s.name)}</b> <span class="note">· ${esc(s.phone)}</span></span>
      <span class="row"><button class="btn ghost sm" data-act="staffpw" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}">${L("改密码","New password")}</button>
      <button class="btn bad sm" data-act="staffrm" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}">${L("删除","Remove")}</button></span></div>`).join(""):`<p class="note">${L("还没有客服帐号。","No customer service accounts yet.")}</p>`}
@@ -1031,6 +1059,7 @@ document.addEventListener("click", async ev=>{
     case "minepay": holdRef={ref:mine.ref,phone:mineQ.phone,total:mine.price,until:mine.hold_until,token:mine.upload_token}; openPay();
       $("modal").querySelector('[data-act="paylater"]').dataset.act="close"; return;
     case "close": return closeModal();
+    case "drv": return drvDlg(t.dataset.id);
     case "gassign": return guardDlg(t.dataset.id);
     case "savep": return savePrices();
     case "rcopen": { const l=rcPick[t.dataset.k]; if(l&&l[+t.dataset.i]) openReceipt(l[+t.dataset.i]); return; }
@@ -1110,6 +1139,7 @@ document.addEventListener("submit", async ev=>{
     const {data,error}=spEdit?await sb.rpc("bk_sponsor_update",{p_id:spEdit,...args}):await sb.rpc("bk_admin_sponsor",{p_service:svc,...args});
     if(error){ btn.disabled=false; return e.textContent=errText(error); }
     spMsg=(spEdit?L("已修改赞助单 ","Sponsored booking updated: "):L("已加赞助单 ","Sponsored booking added: "))+data.ref; spOpen=false; spEdit=null; await loadAdmin(); return render(); }
+  if(ev.target.id==="drvf"){ ev.preventDefault(); return saveDriver(ev.target); }
   if(ev.target.id==="gassignf"){ ev.preventDefault(); const f=ev.target, ids=[...f.querySelectorAll("input[type=checkbox]:checked")].map(x=>x.value);
     const {error}=await sb.rpc("bk_admin_set_guards",{p_booking:f.dataset.id,p_guards:ids}); if(error){ $("gerr").textContent=errText(error); return; }
     closeModal(); await loadAdmin(); return render(); }
