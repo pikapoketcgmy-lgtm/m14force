@@ -104,6 +104,8 @@ footer{color:var(--mute);font-size:12px;padding:30px 0 40px;border-top:1px solid
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--card2);border:1.5px solid var(--line);border-radius:99px;padding:9px 14px;cursor:pointer;font-size:14px;min-height:40px}
 .chips button.sel{border-color:var(--gold);background:#231f15;color:var(--gold2)}
+.chips.hq{flex-wrap:nowrap;margin-top:10px}
+.chips.hq button{flex:1 1 0;min-width:0;min-height:44px;padding:9px 2px;white-space:nowrap}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .thumbs div{position:relative;width:96px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 .thumbs img{width:100%;height:100%;object-fit:cover}
@@ -290,6 +292,8 @@ let F, step=1, avail={}, availKey="", done=null, holdRef=null, busy=false;
 function svcLabel(service,guards){ return service==="car"?(guards>0?L("豪华车包车 + 保镖服务","Luxury car + bodyguards"):L("豪华车包车","Luxury car charter")):L("保镖服务","Bodyguard service"); }
 function freshForm(){ return {wantCar:true,wantGuard:false,plan:"hour",days:1,area:"kv",service:"car",model:null,date:addDays(todayStr(),1),time:"10:00",hours:Math.max(4,S.car_min_hours),guards:0,purpose:null,purpose_note:"",pickup:"",dest:"",pax:2,notes:"",name:"",phone:"",email:""}; }
 function minH(){ return F.service==="car"?S.car_min_hours:S.guard_min_hours; }
+/* one-tap hours: the minimum from admin settings, then 6, 12, 24 */
+const quickHours=()=>[...new Set([Number(minH()),6,12,24])].filter(h=>h>=minH()&&h<=72);
 function timeOpts(sel){ let o=""; for(let h=0;h<24;h++) for(const m of ["00","30"]){ const v=String(h).padStart(2,"0")+":"+m; o+=`<option ${v===sel?"selected":""}>${v}</option>`; } return o; }
 async function refreshAvail(){
   const key=F.date+F.time+F.hours; if(key===availKey) return; availKey=key;
@@ -353,7 +357,7 @@ function stepDetails(){
     <div><label class="f">${L("开始时间","Start time")}</label><select id="time">${timeOpts(F.time)}</select></div>
     ${F.plan==="night"?`<div><label class="f">${L("天数","Days")}</label><div class="stepper"><span>2</span></div></div>`
      :F.plan==="day"?`<div><label class="f">${L("天数（1 到 7 天）","Days (1 to 7)")}</label><div class="stepper"><button data-act="d-">−</button><span>${F.days}</span><button data-act="d+">+</button></div></div>`
-     :`<div><label class="f">${L(`时长（小时，最少 ${minH()}）`,`Hours (min ${minH()})`)}</label><div class="stepper"><button data-act="h-">−</button><span>${F.hours}</span><button data-act="h+">+</button></div></div>`}
+     :`<div><label class="f">${L(`时长（小时，最少 ${minH()}）`,`Hours (min ${minH()})`)}</label><div class="stepper"><button data-act="h-">−</button><span>${F.hours}</span><button data-act="h+">+</button></div><div class="chips hq">${quickHours().map(h=>`<button type="button" class="${F.hours===h?"sel":""}" aria-pressed="${F.hours===h}" data-act="hset" data-v="${h}">${h}${L("小时"," h")}</button>`).join("")}</div></div>`}
    </div>
    <p class="note">${L("结束时间","Ends")}: ${fmt(e)}</p>
    ${cars}
@@ -1044,6 +1048,7 @@ document.addEventListener("click", async ev=>{
     case "d-": readDetails(); F.days=Math.max(1,F.days-1); F.hours=F.days*24; return render();
     case "d+": readDetails(); F.days=Math.min(7,F.days+1); F.hours=F.days*24; return render();
     case "h-": readDetails(); F.hours=Math.max(minH(),F.hours-1); return render();
+    case "hset": readDetails(); F.hours=Math.min(72,Math.max(minH(),Number(v)||minH())); return render();
     case "h+": readDetails(); F.hours=Math.min(72,F.hours+1); return render();
     case "g-": readDetails(); F.guards=Math.max(F.wantGuard&&!F.wantCar?1:0,F.guards-1); if(F.wantCar) F.wantGuard=F.guards>0; return render();
     case "g+": readDetails(); F.guards=Math.min(20,F.guards+1); F.wantGuard=true; return render();
