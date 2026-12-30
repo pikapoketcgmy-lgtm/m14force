@@ -2,6 +2,8 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
+<script>/* Plain http visits to the live site move to https, keeping the path, query and #part */
+if(location.protocol==="http:" && /^(www\.)?m14force\.com$/i.test(location.hostname)) location.replace("https://"+location.host+location.pathname+location.search+location.hash);</script>
 <script>/* On m14force.com, the guard app (and the old installed clock-in app) opens the clock-in pages at /staff/ */
 try{ if(/(^|\.)m14force\.com$/.test(location.hostname) && (/M14ForceApp/.test(navigator.userAgent) || (window.matchMedia && matchMedia("(display-mode: standalone)").matches))) location.replace("/staff/"); }catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
