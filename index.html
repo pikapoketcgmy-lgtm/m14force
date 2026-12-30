@@ -104,6 +104,8 @@ footer{color:var(--mute);font-size:12px;padding:30px 0 40px;border-top:1px solid
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{background:var(--card2);border:1.5px solid var(--line);border-radius:99px;padding:9px 14px;cursor:pointer;font-size:14px;min-height:40px}
 .chips button.sel{border-color:var(--gold);background:#231f15;color:var(--gold2)}
+.stepper #hrs{width:72px;height:44px;padding:0 6px;text-align:center;font-weight:700;font-size:17px}
+.stepper #hrs[aria-invalid=true]{border-color:var(--warn)}
 .chips.hq{flex-wrap:nowrap;margin-top:10px}
 .chips.hq button{flex:1 1 0;min-width:0;min-height:44px;padding:9px 2px;white-space:nowrap}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -292,16 +294,32 @@ let F, step=1, avail={}, availKey="", done=null, holdRef=null, busy=false;
 function svcLabel(service,guards){ return service==="car"?(guards>0?L("豪华车包车 + 保镖服务","Luxury car + bodyguards"):L("豪华车包车","Luxury car charter")):L("保镖服务","Bodyguard service"); }
 function freshForm(){ return {wantCar:true,wantGuard:false,plan:"hour",days:1,area:"kv",service:"car",model:null,date:addDays(todayStr(),1),time:"10:00",hours:Math.max(4,S.car_min_hours),guards:0,purpose:null,purpose_note:"",pickup:"",dest:"",pax:2,notes:"",name:"",phone:"",email:""}; }
 function minH(){ return F.service==="car"?S.car_min_hours:S.guard_min_hours; }
+/* typed hours: F.htxt holds what is in the box while it differs from F.hours; F.hours only ever takes a valid number */
+const MAXH=72;
+const typedH=()=>{ const t=F.htxt==null?String(F.hours):F.htxt.normalize("NFKC").trim(); return /^\d{1,3}$/.test(t)?Number(t):null; };
+const curH=()=>{ const n=typedH(); return n==null?F.hours:n; };
+function hoursErr(){ if(F.plan!=="hour"||F.htxt==null) return ""; const n=typedH();
+  return n==null?L("请填整数，例如 5。","Please enter a whole number, e.g. 5."):n<minH()?L(`最少要 ${minH()} 小时。`,`The minimum is ${minH()} hours.`):n>MAXH?L(`最多 ${MAXH} 小时，更长请选包天。`,`The maximum is ${MAXH} hours. For longer, choose By the day.`):""; }
+const hoursLine=()=>{ const x=hoursErr(); return x?`<span style="color:var(--warn)">${x}</span>`:`${L("结束时间","Ends")}: ${fmt(ms(F.date,F.time)+F.hours*3600000)}`; };
+/* update in place while typing: a full render() would close the phone keypad and swallow the next tap */
+let hrsTimer=0;
+function hoursTyped(done){ clearTimeout(hrsTimer); const el=$("hrs"); if(!el) return; F.htxt=el.value; const bad=hoursErr(), n=typedH();
+  if(!bad){ F.hours=n; if(done){ F.htxt=null; el.value=n; } }
+  el.setAttribute("aria-invalid",String(!!bad&&(done||n>MAXH)));
+  if(!bad||done||n>MAXH) $("hend").innerHTML=hoursLine(); else $("hend").textContent=L("最少","Minimum")+` ${minH()} `+L("小时","hours");
+  document.querySelectorAll(".hq button").forEach(b=>{ const on=!bad&&+b.dataset.v===F.hours; b.classList.toggle("sel",on); b.setAttribute("aria-pressed",String(on)); });
+  if(!bad){ if(done) refreshAvail(); else hrsTimer=setTimeout(refreshAvail,350); } }
+function showAvail(){ if($("carsw")) $("carsw").innerHTML=carsHtml(); else render(); }
 /* one-tap hours: the minimum from admin settings, then 6, 12, 24 */
 const quickHours=()=>[...new Set([Number(minH()),6,12,24])].filter(h=>h>=minH()&&h<=72);
 function timeOpts(sel){ let o=""; for(let h=0;h<24;h++) for(const m of ["00","30"]){ const v=String(h).padStart(2,"0")+":"+m; o+=`<option ${v===sel?"selected":""}>${v}</option>`; } return o; }
 async function refreshAvail(){
   const key=F.date+F.time+F.hours; if(key===availKey) return; availKey=key;
-  if(ms(F.date,F.time)<Date.now()){ avail={}; render(); return; }
+  if(ms(F.date,F.time)<Date.now()){ avail={}; showAvail(); return; }
   const {data,error}=await sb.rpc("bk_availability",{p_start:iso(F.date,F.time),p_hours:F.hours});
   if(key!==availKey) return;
   avail={}; if(!error) data.forEach(r=>avail[r.model]=r.free); else avail=null;
-  if(view==="book"&&step===2) render();
+  if(view==="book"&&step===2) showAvail();
 }
 function viewBook(){
   if(step===5) return viewDone();
@@ -333,15 +351,14 @@ function guardPlans(){
      :pl==="night"?L(`过夜算 2 天，每位保镖：第1天过夜 ${money(gNight(F.area))}，第2天回程 ${money(gRet(F.area))}。头 24 小时加回程 ${S.guard_shift_hours} 小时包在里面，`,`Overnight counts as 2 days, per bodyguard: night ${money(gNight(F.area))}, return day ${money(gRet(F.area))}. That covers the first 24 hours plus ${S.guard_shift_hours} hours on the return day. `)+otl
      :L(`每位保镖每天 ${money(gDay(F.area))}，包 ${S.guard_shift_hours} 小时。`,`${money(gDay(F.area))} per bodyguard per day, for up to ${S.guard_shift_hours} hours. `)+otl}</p>`;
 }
-function stepDetails(){
-  const s=ms(F.date,F.time), e=s+F.hours*3600000;
-  refreshAvail();
-  const cars = F.service==="car" ? `<h3>${L("选择车型","Choose a car")}</h3><div class="grid g3">${models.map(m=>{
+function carsHtml(){ return F.service==="car" ? `<h3>${L("选择车型","Choose a car")}</h3><div class="grid g3">${models.map(m=>{
      const free=avail?avail[m.code]:undefined, known=free!==undefined, ok=!known||free>0;
      return `<button class="opt ${F.model===m.code?"sel":""} ${ok?"":"dis"}" data-act="model" data-v="${esc(m.code)}" ${ok?"":"disabled"}>${pics(m.photos,L(m.name_zh,m.name_en))}<div class="in">
       <div class="t">${esc(L(m.name_zh,m.name_en))}</div><div class="s">${L("最多","Up to")} ${m.seats} ${L("位乘客","passengers")}</div>
       <div class="p">${F.plan==="day"&&m.day_rate?`${money(m.day_rate)} <small>/ ${L("天","day")}</small>`:`${money(m.rate_hour)} <small>/ ${L("小时","hour")}${m.day_rate?` · ${money(m.day_rate)} / ${L("天","day")}`:""}</small>`}</div>
-      <span class="tag ${!known?"":ok?"ok":"no"}">${!known?L("查询中…","Checking…"):ok?L(`这个时间有 ${free} 辆空车`,`${free} available at this time`):L("这个时间已订满","Fully booked at this time")}</span></div></button>`;}).join("")}</div>` : "";
+      <span class="tag ${!known?"":ok?"ok":"no"}">${!known?L("查询中…","Checking…"):ok?L(`这个时间有 ${free} 辆空车`,`${free} available at this time`):L("这个时间已订满","Fully booked at this time")}</span></div></button>`;}).join("")}</div>` : ""; }
+function stepDetails(){
+  refreshAvail();
   return `<div class="card"><h2>${L("时间和地点","Time & place")}</h2>
    <h3 style="margin-top:0">${L("用途","Purpose")}</h3>
    <div class="chips">${Object.keys(PURPOSES).map(k=>`<button class="${F.purpose===k?"sel":""}" data-act="purpose" data-v="${k}">${purposeName(k)}</button>`).join("")}</div>
@@ -357,10 +374,10 @@ function stepDetails(){
     <div><label class="f">${L("开始时间","Start time")}</label><select id="time">${timeOpts(F.time)}</select></div>
     ${F.plan==="night"?`<div><label class="f">${L("天数","Days")}</label><div class="stepper"><span>2</span></div></div>`
      :F.plan==="day"?`<div><label class="f">${L("天数（1 到 7 天）","Days (1 to 7)")}</label><div class="stepper"><button data-act="d-">−</button><span>${F.days}</span><button data-act="d+">+</button></div></div>`
-     :`<div><label class="f">${L(`时长（小时，最少 ${minH()}）`,`Hours (min ${minH()})`)}</label><div class="stepper"><button data-act="h-">−</button><span>${F.hours}</span><button data-act="h+">+</button></div><div class="chips hq">${quickHours().map(h=>`<button type="button" class="${F.hours===h?"sel":""}" aria-pressed="${F.hours===h}" data-act="hset" data-v="${h}">${h}${L("小时"," h")}</button>`).join("")}</div></div>`}
+     :`<div><label class="f">${L(`时长（小时，最少 ${minH()}）`,`Hours (min ${minH()})`)}</label><div class="stepper"><button data-act="h-">−</button><input id="hrs" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" aria-label="${L("时长（小时）","Hours")}" aria-describedby="hend" aria-invalid="${!!hoursErr()}" value="${esc(F.htxt==null?F.hours:F.htxt)}"><button data-act="h+">+</button></div><div class="chips hq">${quickHours().map(h=>`<button type="button" class="${F.hours===h?"sel":""}" aria-pressed="${F.hours===h}" data-act="hset" data-v="${h}">${h}${L("小时"," h")}</button>`).join("")}</div></div>`}
    </div>
-   <p class="note">${L("结束时间","Ends")}: ${fmt(e)}</p>
-   ${cars}
+   <p class="note" id="hend" role="status">${hoursLine()}</p>
+   <div id="carsw">${carsHtml()}</div>
    <h3>${F.service==="car"&&!F.wantGuard?L("加保镖（人数，可选）","Add bodyguards (optional)"):L("保镖人数","Number of bodyguards")}</h3>
    <div class="stepper"><button data-act="g-">−</button><span>${F.guards}</span><button data-act="g+">+</button></div>
    ${F.guards>0&&F.service==="car"&&!(F.plan==="day"&&gDay(F.area)!=null)?`<p class="note">${L(`每位保镖 ${money(S.guard_shift)} 包 ${S.guard_shift_hours} 小时，超过的每小时加 ${money(S.guard_ot)}。`,`Each bodyguard is ${money(S.guard_shift)} for up to ${S.guard_shift_hours} hours, plus ${money(S.guard_ot)} per extra hour.`)}</p>`:""}
@@ -377,6 +394,8 @@ function stepDetails(){
 function readDetails(){ for(const [id,k] of [["pnote","purpose_note"],["pickup","pickup"],["dest","dest"],["notes","notes"]]) if($(id)) F[k]=$(id).value; if($("pax")) F.pax=+$("pax").value||null; }
 function toContact(){
   readDetails(); const err=$("err"), s=ms(F.date,F.time);
+  if(hoursErr()){ $("hend").innerHTML=hoursLine(); return err.textContent=L("时长：","Hours: ")+hoursErr(); }
+  F.htxt=null;
   if(!F.purpose) return err.textContent=L("请选择用途。","Please choose the purpose.");
   if(F.purpose==="other"&&!F.purpose_note.trim()) return err.textContent=L("请说明用途。","Please describe the purpose.");
   if(s<Date.now()) return err.textContent=L("开始时间已经过了，请选择以后的时间。","That start time has passed. Please pick a later time.");
@@ -1027,6 +1046,10 @@ function dlg(msg,opts={}){ dlgCb=opts.onOk||null;
    ${opts.onOk?`<button class="btn ghost" data-act="dlgno">${L("不要","No")}</button>`:""}<button class="btn" data-act="dlgok">${esc(opts.ok||L("好","OK"))}</button></div></div></div>`; }
 
 /* ===== Events ===== */
+document.addEventListener("input",ev=>{ if(ev.target.id==="hrs") hoursTyped(false); });
+document.addEventListener("focusin",ev=>{ if(ev.target.id==="hrs") ev.target.select(); });
+document.addEventListener("focusout",ev=>{ if(ev.target.id==="hrs"&&F.htxt!=null&&ev.target.isConnected) hoursTyped(true); });
+document.addEventListener("keydown",ev=>{ if(ev.target.id==="hrs"&&ev.key==="Enter"){ ev.preventDefault(); ev.target.blur(); } });
 document.addEventListener("click", async ev=>{
   const t=ev.target.closest("[data-act],nav button[data-v],#home,#langbtn"); if(!t) return;
   if(t.id==="home"){ ev.preventDefault(); return go("book"); }
@@ -1035,7 +1058,7 @@ document.addEventListener("click", async ev=>{
   const a=t.dataset.act, v=t.dataset.v;
   switch(a){
     case "svc": { const car=v==="car"?!F.wantCar:F.wantCar, guard=v==="guard"?!F.wantGuard:F.wantGuard;
-      if(!car&&!guard) return; F.wantCar=car; F.wantGuard=guard; F.service=car?"car":"guard";
+      if(!car&&!guard) return; F.wantCar=car; F.wantGuard=guard; F.htxt=null; F.service=car?"car":"guard";
       if(!car){ F.model=null; if(F.plan==="hour"){ F.plan="day"; F.days=Math.max(1,F.days||1); F.hours=F.days*24; } }
       if(car&&F.plan==="night"){ F.plan="hour"; F.hours=Math.max(minH(),4); } if(guard&&F.guards<1) F.guards=1; if(!guard) F.guards=0;
       F.hours=Math.max(F.hours,minH()); availKey=""; return render(); }
@@ -1043,13 +1066,13 @@ document.addEventListener("click", async ev=>{
     case "to1": readDetails(); step=1; return render();
     case "model": readDetails(); F.model=v; return render();
     case "purpose": readDetails(); F.purpose=v; return render();
-    case "plan": readDetails(); F.plan=v; if(v==="night"){ F.days=2; F.hours=48; } else if(v==="day") F.hours=F.days*24; else F.hours=Math.max(minH(),Math.min(F.hours,12)); return render();
+    case "plan": readDetails(); F.plan=v; F.htxt=null; if(v==="night"){ F.days=2; F.hours=48; } else if(v==="day") F.hours=F.days*24; else F.hours=Math.max(minH(),Math.min(F.hours,12)); return render();
     case "area": readDetails(); F.area=v; return render();
     case "d-": readDetails(); F.days=Math.max(1,F.days-1); F.hours=F.days*24; return render();
     case "d+": readDetails(); F.days=Math.min(7,F.days+1); F.hours=F.days*24; return render();
-    case "h-": readDetails(); F.hours=Math.max(minH(),F.hours-1); return render();
-    case "hset": readDetails(); F.hours=Math.min(72,Math.max(minH(),Number(v)||minH())); return render();
-    case "h+": readDetails(); F.hours=Math.min(72,F.hours+1); return render();
+    case "h-": readDetails(); F.hours=Math.min(MAXH,Math.max(minH(),curH()-1)); F.htxt=null; return render();
+    case "hset": readDetails(); F.hours=Math.min(MAXH,Math.max(minH(),Number(v)||minH())); F.htxt=null; return render();
+    case "h+": readDetails(); F.hours=Math.max(minH(),Math.min(MAXH,curH()+1)); F.htxt=null; return render();
     case "g-": readDetails(); F.guards=Math.max(F.wantGuard&&!F.wantCar?1:0,F.guards-1); if(F.wantCar) F.wantGuard=F.guards>0; return render();
     case "g+": readDetails(); F.guards=Math.min(20,F.guards+1); F.wantGuard=true; return render();
     case "to3": return toContact();
