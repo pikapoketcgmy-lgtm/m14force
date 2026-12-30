@@ -270,8 +270,10 @@ function priceOf(f){
 }
 
 /* ===== Data ===== */
+/* Visitors may only read these settings; asking for any other column is refused. Bank details come from bk_pay_info, for a booking waiting for payment. */
+const PUBLIC_SET="id,car_min_hours,guard_min_hours,guard_shift,guard_shift_hours,guard_ot,hold_min,guard_photos,cs_phones,sst_pct,day_hours_kv,day_hours_out,guard_day_kv,guard_day_out,guard_night_kv,guard_night_out,guard_return_kv,guard_return_out,company_ssm";
 async function loadPublic(){
-  const [m,s]=await Promise.all([sb.from("bk_models").select("*").eq("active",true).order("sort"), sb.from("bk_settings").select("*").eq("id",1).single()]);
+  const [m,s]=await Promise.all([sb.from("bk_models").select("*").eq("active",true).order("sort"), sb.from("bk_settings").select(admin.ok?"*":PUBLIC_SET).eq("id",1).single()]);
   if(m.error||s.error) throw (m.error||s.error);
   models=m.data; S=s.data;
 }
@@ -482,19 +484,28 @@ async function createBooking(){
 }
 /* ===== Payment: bank transfer + receipt upload ===== */
 function openPay(){
-  const bankOk = S.bank_name && S.bank_account_no;
   $("modal").innerHTML=`<div class="modal"><div class="box" style="max-height:90vh;overflow:auto">
    <h2 style="font-family:var(--head);margin:0 0 4px">${L("转账付款","Pay by bank transfer")} ${money(holdRef.total)}</h2>
    <p class="note">${L("预订编号","Booking")} <b style="color:var(--ink)">${esc(holdRef.ref)}</b> · ${L("保留到","held until")} ${hhmm(holdRef.until)}</p>
-   ${bankOk?`<div class="bank"><div class="note">${L("银行","Bank")}</div><b>${esc(S.bank_name)}</b>
-     <div class="note" style="margin-top:6px">${L("户口名称","Account name")}</div><b>${esc(S.bank_account_name||"")}</b>
-     <div class="note" style="margin-top:6px">${L("户口号码","Account number")}</div><b style="letter-spacing:.05em">${esc(S.bank_account_no)}</b></div>
-     <p class="note">${L(`请转 ${money(holdRef.total)}，备注写预订编号 ${holdRef.ref}。转好后上传付款单（截图或 PDF）。`,`Transfer ${money(holdRef.total)} with reference ${holdRef.ref}, then upload the receipt (screenshot or PDF).`)}</p>`
-    :`<p class="err">${L("公司户口资料还没设置好，请先联系我们。","Our bank details aren't set up yet. Please contact us.")}</p>`}
+   <div id="bankbox"></div>
    <label class="f" for="rcpt">${L("付款单","Receipt")}</label><input id="rcpt" type="file" accept="image/*,application/pdf">
    <div class="err" id="perr"></div>
    <div class="row" style="justify-content:space-between;margin-top:8px"><button class="btn ghost" data-act="paylater">${L("稍后上传","Upload later")}</button>
    <button class="btn" data-act="upload">${L("上传付款单","Upload receipt")}</button></div>${helpBox()}</div></div>`;
+  loadBank();
+}
+async function loadBank(){
+  const h=holdRef, box=()=>holdRef===h?$("bankbox"):null;
+  if(box()) box().innerHTML=`<p class="note">${L("正在载入公司户口…","Loading our bank details…")}</p>`;
+  let r; try{ r=await sbPay.rpc("bk_pay_info",{p_ref:h.ref,p_phone:h.phone}); }catch(e){ r={error:e}; }
+  if(!box()) return; const b=r.data;
+  box().innerHTML = r.error?`<p class="err">${L("公司户口资料载入不到，请检查网络后再试。","Couldn't load our bank details. Check your connection and try again.")}</p><button class="btn ghost sm" data-act="bankretry">${L("重试","Try again")}</button>`
+   :!b?`<p class="err">${L("这个预订已经不在等待付款，请先不要转账。请到“我的预订”查看状态，或联系我们。","This booking is no longer waiting for payment, so please don't transfer yet. Check it under “My booking” or contact us.")}</p>`
+   :b.bank_name&&b.bank_account_no?`<div class="bank"><div class="note">${L("银行","Bank")}</div><b>${esc(b.bank_name)}</b>
+     <div class="note" style="margin-top:6px">${L("户口名称","Account name")}</div><b>${esc(b.bank_account_name||"")}</b>
+     <div class="note" style="margin-top:6px">${L("户口号码","Account number")}</div><b style="letter-spacing:.05em">${esc(b.bank_account_no)}</b></div>
+     <p class="note">${L(`请转 ${money(h.total)}，备注写预订编号 ${h.ref}。转好后上传付款单（截图或 PDF）。`,`Transfer ${money(h.total)} with reference ${h.ref}, then upload the receipt (screenshot or PDF).`)}</p>`
+   :`<p class="err">${L("公司户口资料还没设置好，请先联系我们。","Our bank details aren't set up yet. Please contact us.")}</p>`;
 }
 async function uploadReceipt(){
   const f=$("rcpt").files[0], perr=$("perr");
@@ -900,7 +911,7 @@ async function savePrices(){
     if(v===""){ if(/^guard_(day|night|return)_/.test(k)) upd[k]=null; continue; }
     if(isNaN(+v)||+v<0) return say(L("这一格要填数字：","Please enter a number: ")+(t.previousElementSibling?t.previousElementSibling.textContent:k));
     upd[k]=+v; }
-  c.querySelectorAll("[data-settext]").forEach(t=>upd[t.dataset.settext]=t.value.trim()||null);
+  c.querySelectorAll("[data-settext]").forEach(t=>{ if(t.dataset.settext in S) upd[t.dataset.settext]=t.value.trim()||null; }); // never blank a setting this page did not load
   const cs=c.querySelector("[data-csphones]"); if(cs) upd.cs_phones=cs.value.split(/[,\s/]+/).map(x=>x.replace(/\D/g,"")).filter(x=>x.length>=9&&x.length<=15);
   let r=await sb.from("bk_settings").update(upd).eq("id",1); if(r.error) return say(errText(r.error));
   for(const t of c.querySelectorAll("[data-model]")){ const v=t.value.trim(); if(v===""||isNaN(+v)) continue; const m=models.find(x=>x.code===t.dataset.model); if(m&&+m.rate_hour===+v) continue;
@@ -1083,6 +1094,7 @@ document.addEventListener("click", async ev=>{
     case "to3b": step=3; return render();
     case "create": return createBooking();
     case "upload": return uploadReceipt();
+    case "bankretry": return loadBank();
     case "paylater": return payLater();
     case "again": F=freshForm(); step=1; done=null; holdRef=null; availKey=""; return render();
     case "lookup": return lookup();
