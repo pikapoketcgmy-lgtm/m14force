@@ -304,7 +304,7 @@ const hoursLine=()=>{ const x=hoursErr(); return x?`<span style="color:var(--war
 /* update in place while typing: a full render() would close the phone keypad and swallow the next tap */
 let hrsTimer=0;
 function hoursTyped(done){ clearTimeout(hrsTimer); const el=$("hrs"); if(!el) return; F.htxt=el.value; const bad=hoursErr(), n=typedH();
-  if(!bad){ F.hours=n; if(done){ F.htxt=null; el.value=n; } }
+  if(!bad){ F.hours=n; if($("err")) $("err").textContent=""; if(done){ F.htxt=null; el.value=n; } }
   el.setAttribute("aria-invalid",String(!!bad&&(done||n>MAXH)));
   if(!bad||done||n>MAXH) $("hend").innerHTML=hoursLine(); else $("hend").textContent=L("最少","Minimum")+` ${minH()} `+L("小时","hours");
   document.querySelectorAll(".hq button").forEach(b=>{ const on=!bad&&+b.dataset.v===F.hours; b.classList.toggle("sel",on); b.setAttribute("aria-pressed",String(on)); });
