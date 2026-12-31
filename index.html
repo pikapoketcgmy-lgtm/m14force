@@ -100,6 +100,9 @@ footer{color:var(--mute);font-size:12px;padding:30px 0 40px;border-top:1px solid
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpis div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpis b{display:block;font-family:var(--head);font-size:28px;color:var(--gold2)}.kpis span{font-size:12px;color:var(--mute)}
 @media(max-width:680px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opt .p.rate{font-size:17px;color:var(--ink)}
+.opt .tot{margin-top:6px;min-height:50px}.opt .tot b{display:block;font-family:var(--head);font-size:28px;line-height:1.15;color:var(--gold2)}.opt .tot small,#pick .total small{display:block;font-size:13px;color:var(--mute)}
+#pick .total{border:1px solid var(--gold);border-radius:12px;padding:12px 14px;margin-top:18px;align-items:center;gap:12px}#pick .total b{white-space:nowrap}
 .stepper{display:flex;align-items:center;gap:8px}
 .stepper button{width:44px;height:44px;border-radius:10px;background:var(--card2);border:1px solid var(--line);cursor:pointer;font-size:18px}
 .stepper span{min-width:36px;text-align:center;font-weight:700;font-size:17px}
@@ -312,12 +315,13 @@ function hoursTyped(done){ clearTimeout(hrsTimer); const el=$("hrs"); if(!el) re
   el.setAttribute("aria-invalid",String(!!bad&&(done||n>MAXH)));
   if(!bad||done||n>MAXH) $("hend").innerHTML=hoursLine(); else $("hend").textContent=L("最少","Minimum")+` ${minH()} `+L("小时","hours");
   document.querySelectorAll(".hq button").forEach(b=>{ const on=!bad&&+b.dataset.v===F.hours; b.classList.toggle("sel",on); b.setAttribute("aria-pressed",String(on)); });
-  if(!bad){ if(done) refreshAvail(); else hrsTimer=setTimeout(refreshAvail,350); } }
-function showAvail(){ if($("carsw")) $("carsw").innerHTML=carsHtml(); else render(); }
+  if(!bad){ if(done) refreshAvail(); else hrsTimer=setTimeout(refreshAvail,350); } showTotals(); }
+function showAvail(){ if($("carsw")){ $("carsw").innerHTML=carsHtml(); showTotals(); } else render(); }
 /* one-tap hours: the minimum from admin settings, then 6, 12, 24 */
 const quickHours=()=>[...new Set([Number(minH()),6,12,24])].filter(h=>h>=minH()&&h<=72);
 function timeOpts(sel){ let o=""; for(let h=0;h<24;h++) for(const m of ["00","30"]){ const v=String(h).padStart(2,"0")+":"+m; o+=`<option ${v===sel?"selected":""}>${v}</option>`; } return o; }
 async function refreshAvail(){
+  needTotals();
   const key=F.date+F.time+F.hours; if(key===availKey) return; availKey=key;
   if(ms(F.date,F.time)<Date.now()){ avail={}; showAvail(); return; }
   const {data,error}=await sb.rpc("bk_availability",{p_start:iso(F.date,F.time),p_hours:F.hours});
@@ -355,11 +359,39 @@ function guardPlans(){
      :pl==="night"?L(`过夜算 2 天，每位保镖：第1天过夜 ${money(gNight(F.area))}，第2天回程 ${money(gRet(F.area))}。头 24 小时加回程 ${S.guard_shift_hours} 小时包在里面，`,`Overnight counts as 2 days, per bodyguard: night ${money(gNight(F.area))}, return day ${money(gRet(F.area))}. That covers the first 24 hours plus ${S.guard_shift_hours} hours on the return day. `)+otl
      :L(`每位保镖每天 ${money(gDay(F.area))}，包 ${S.guard_shift_hours} 小时。`,`${money(gDay(F.area))} per bodyguard per day, for up to ${S.guard_shift_hours} hours. `)+otl}</p>`;
 }
+/* Total at the car step: the same bk_quote question as the review step, asked for every car, so both steps show one number.
+   Until it answers (or if it can't), the list price + SST worked out here is shown, as the review step does. */
+const quoteArgs=m=>({p_service:F.service,p_model:F.service==="car"?m:null,p_hours:F.hours,p_guards:F.guards,p_code:F.code||null,
+  p_area:F.service==="car"||F.plan!=="hour"?F.area:null,p_plan:F.plan,p_days:F.plan==="day"?F.days:null});
+let carQ={key:"",by:{}}, carQT=0;
+const carQKey=()=>[F.service,F.hours,F.guards,F.code||"",cust.profile?cust.profile.user_id:"",F.plan,F.days,F.area].join("|");
+function needTotals(){ if(F.service!=="car") return; const k=carQKey(); if(k===carQ.key) return; const q=carQ={key:k,by:{}};
+  clearTimeout(carQT); carQT=setTimeout(()=>{ if(carQ!==q||carQKey()!==k) return;
+    models.forEach(m=>sb.rpc("bk_quote",quoteArgs(m.code)).then(({data})=>{ if(carQ===q&&data){ q.by[m.code]=data; showTotals(); } })); },200); }
+function carTotal(code){ const q=carQ.key===carQKey()&&carQ.by[code];
+  if(q) return {total:Number(q.total),rate:Number(q.sst_pct)||0,disc:Number(q.discount)||0,promo:q.promo};
+  if(F.plan==="day"&&model(code).day_rate==null) return null;
+  const x=priceOf({...F,model:code}), rate=Number(S.sst_pct||0); return x.total==null?null:{total:x.total+Math.round(x.total*rate)/100,rate,disc:0}; }
+const chosenFor=()=>(F.plan==="day"?`${F.days} ${L("天",F.days>1?"days":"day")}`:`${F.hours} ${L("小时",F.hours>1?"hours":"hour")}`)+(F.guards>0?L(` + ${F.guards} 位保镖`,` + ${F.guards} bodyguard${F.guards>1?"s":""}`):"");
+function totHtml(code){ if(hoursErr()) return `<small>${L("填好时长就会显示总价","Total shows once the hours are filled in")}</small>`;
+  const t=carTotal(code); if(!t) return `<small>${L("总价请联络客服","Contact us for the total")}</small>`;
+  return `<b>${money(t.total)}</b><small>${L("总价：","Total: ")}${chosenFor()}${t.rate>0?L("，已含 SST",", SST included"):""}</small>`; }
+function pickHtml(){ if(F.service!=="car"||!F.model||hoursErr()||(avail&&avail[F.model]===0)) return ""; const t=carTotal(F.model); if(!t) return "";
+  const day=F.plan==="day", sst=t.rate>0?L("（另加 SST）"," (plus SST)"):"", later=[];
+  if(day) later.push(L(`车每天用超过 ${dayCap(F.area)} 小时，每小时 ${money(model(F.model).rate_hour)}`,`car use past ${dayCap(F.area)} hours a day is ${money(model(F.model).rate_hour)} an hour`));
+  /* same allowance as bk_ot_calc: the package hours each day, or the booked hours when those are longer */
+  if(F.guards>0){ const g=day?S.guard_shift_hours:Math.max(S.guard_shift_hours,F.hours);
+    later.push(L(`每位保镖${day?"每天":""}超过 ${g} 小时，每小时 ${money(S.guard_ot)}`,`each bodyguard past ${g} hours${day?" a day":""} is ${money(S.guard_ot)} an hour`)); }
+  return `<div class="total"><span>${L("总额","Total")}${t.rate>0?L(`（已含 ${t.rate}% SST）`,` (incl. ${t.rate}% SST)`):""}<small>${esc(modelName(F.model))}${L("，",", ")}${chosenFor()}</small></span><b>${money(t.total)}</b></div>
+   ${t.disc>0?`<p class="note" style="color:var(--ok)">${L("已减优惠：","Promotion taken off: ")}${esc(t.promo||"")} ${money(t.disc)}</p>`:""}
+   ${later.length?`<p class="note">${L("如果超时，用车后另收：","If you go over time, this is charged afterwards: ")}${later.join(L("；","; "))}${sst}${L("。",".")}</p>`:""}`; }
+function showTotals(){ document.querySelectorAll("[data-tot]").forEach(e=>{ e.innerHTML=totHtml(e.dataset.tot); }); if($("pick")) $("pick").innerHTML=pickHtml(); }
 function carsHtml(){ return F.service==="car" ? `<h3>${L("选择车型","Choose a car")}</h3><div class="grid g3">${models.map(m=>{
      const free=avail?avail[m.code]:undefined, known=free!==undefined, ok=!known||free>0;
      return `<button class="opt ${F.model===m.code?"sel":""} ${ok?"":"dis"}" data-act="model" data-v="${esc(m.code)}" ${ok?"":"disabled"}>${pics(m.photos,L(m.name_zh,m.name_en))}<div class="in">
       <div class="t">${esc(L(m.name_zh,m.name_en))}</div><div class="s">${L("最多","Up to")} ${m.seats} ${L("位乘客","passengers")}</div>
-      <div class="p">${F.plan==="day"&&m.day_rate?`${money(m.day_rate)} <small>/ ${L("天","day")}</small>`:`${money(m.rate_hour)} <small>/ ${L("小时","hour")}${m.day_rate?` · ${money(m.day_rate)} / ${L("天","day")}`:""}</small>`}</div>
+      <div class="p rate">${F.plan==="day"&&m.day_rate?`${money(m.day_rate)} <small>/ ${L("天","day")}</small>`:`${money(m.rate_hour)} <small>/ ${L("小时","hour")}${m.day_rate?` · ${money(m.day_rate)} / ${L("天","day")}`:""}</small>`}</div>
+      <div class="tot" data-tot="${esc(m.code)}">${totHtml(m.code)}</div>
       <span class="tag ${!known?"":ok?"ok":"no"}">${!known?L("查询中…","Checking…"):ok?L(`这个时间有 ${free} 辆空车`,`${free} available at this time`):L("这个时间已订满","Fully booked at this time")}</span></div></button>`;}).join("")}</div>` : ""; }
 function stepDetails(){
   refreshAvail();
@@ -385,6 +417,7 @@ function stepDetails(){
    <h3>${F.service==="car"&&!F.wantGuard?L("加保镖（人数，可选）","Add bodyguards (optional)"):L("保镖人数","Number of bodyguards")}</h3>
    <div class="stepper"><button data-act="g-">−</button><span>${F.guards}</span><button data-act="g+">+</button></div>
    ${F.guards>0&&F.service==="car"&&!(F.plan==="day"&&gDay(F.area)!=null)?`<p class="note">${L(`每位保镖 ${money(S.guard_shift)} 包 ${S.guard_shift_hours} 小时，超过的每小时加 ${money(S.guard_ot)}。`,`Each bodyguard is ${money(S.guard_shift)} for up to ${S.guard_shift_hours} hours, plus ${money(S.guard_ot)} per extra hour.`)}</p>`:""}
+   <div id="pick" aria-live="polite">${pickHtml()}</div>
    <h3>${L("地点","Location")}</h3>
    <div class="grid g2">
     <div><label class="f">${F.service==="car"?L("接载地点","Pickup location"):L("服务地点","Service location")}</label><input id="pickup" maxlength="300" value="${esc(F.pickup)}" placeholder="${L("例如：KLIA 1、酒店名称、地址","e.g. KLIA 1, hotel, address")}"></div>
@@ -450,8 +483,7 @@ let quote=null, quoteKey="";
 function needQuote(){
   const k=[F.service,F.model,F.hours,F.guards,F.code||"",cust.profile?cust.profile.user_id:"",F.plan,F.days,F.area].join("|");
   if(k===quoteKey) return; quoteKey=k; quote=null;
-  sb.rpc("bk_quote",{p_service:F.service,p_model:F.service==="car"?F.model:null,p_hours:F.hours,p_guards:F.guards,p_code:F.code||null,
-    p_area:F.service==="car"||F.plan!=="hour"?F.area:null,p_plan:F.plan,p_days:F.plan==="day"?F.days:null})
+  sb.rpc("bk_quote",quoteArgs(F.model))
     .then(({data})=>{ if(quoteKey===k){ quote=data; render(); } });
 }
 function stepReview(){
@@ -1075,7 +1107,7 @@ document.addEventListener("click", async ev=>{
       if(!car){ F.model=null; if(F.plan==="hour"){ F.plan="day"; F.days=Math.max(1,F.days||1); F.hours=F.days*24; } }
       if(car&&F.plan==="night"){ F.plan="hour"; F.hours=Math.max(minH(),4); } if(guard&&F.guards<1) F.guards=1; if(!guard) F.guards=0;
       F.hours=Math.max(F.hours,minH()); availKey=""; return render(); }
-    case "to2": step=2; return render();
+    case "to2": step=2; carQ.key=""; return render();
     case "to1": readDetails(); step=1; return render();
     case "model": readDetails(); F.model=v; return render();
     case "purpose": readDetails(); F.purpose=v; return render();
@@ -1089,7 +1121,7 @@ document.addEventListener("click", async ev=>{
     case "g-": readDetails(); F.guards=Math.max(F.wantGuard&&!F.wantCar?1:0,F.guards-1); if(F.wantCar) F.wantGuard=F.guards>0; return render();
     case "g+": readDetails(); F.guards=Math.min(20,F.guards+1); F.wantGuard=true; return render();
     case "to3": return toContact();
-    case "to2b": readContact(); step=2; return render();
+    case "to2b": readContact(); step=2; carQ.key=""; return render();
     case "to4": return toReview();
     case "to3b": step=3; return render();
     case "create": return createBooking();
